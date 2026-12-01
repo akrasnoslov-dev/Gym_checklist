@@ -98,14 +98,14 @@ struct ProgramView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44)
+                        .frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Workout actions")
                 .accessibilityIdentifier("programWorkoutActions")
             }
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: GymTheme.touchMin)
     }
 
     @ViewBuilder
@@ -244,7 +244,6 @@ struct ProgramView: View {
     private var programLegend: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: GymTheme.spacing12) {
-                legendItem("Empty", symbol: "circle", color: GymTheme.statusEmpty)
                 legendItem("Planned", symbol: "circle", color: GymTheme.statusPlanned)
                 legendItem("Partial", symbol: "circle.lefthalf.filled", color: GymTheme.statusPartial)
                 legendItem("Completed", symbol: "checkmark.circle.fill", color: GymTheme.statusCompleted)
@@ -261,7 +260,7 @@ struct ProgramView: View {
     }
 
     private func legendItem(_ title: String, symbol: String, color: Color) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: GymTheme.spacing4) {
             Image(systemName: symbol)
                 .foregroundStyle(color)
             Text(title)
@@ -276,7 +275,7 @@ struct ProgramView: View {
                 moveWeek(by: -1)
             } label: {
                 Image(systemName: "chevron.left")
-                    .frame(width: 44, height: 44)
+                    .frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
             }
             // GYM-44: borderless, so each chevron gets its own tap inside a List row.
             .buttonStyle(.borderless)
@@ -293,7 +292,7 @@ struct ProgramView: View {
                 moveWeek(by: 1)
             } label: {
                 Image(systemName: "chevron.right")
-                    .frame(width: 44, height: 44)
+                    .frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Next week")
@@ -304,7 +303,7 @@ struct ProgramView: View {
     private var dateSelector: some View {
         Group {
             if calendarMode == .week {
-                HStack(spacing: 2) {
+                HStack(spacing: GymTheme.spacing2) {
                     ForEach(calendarState.weekDates, id: \.self) { date in
                         dateButton(date)
                     }
@@ -317,14 +316,14 @@ struct ProgramView: View {
 
     private var monthHeader: some View {
         HStack {
-            Button { moveMonth(by: -1) } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
+            Button { moveMonth(by: -1) } label: { Image(systemName: "chevron.left").frame(width: GymTheme.touchMin, height: GymTheme.touchMin) }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Previous month")
                 .accessibilityIdentifier("programPreviousMonth")
             Spacer()
             Text(monthRangeLabel).font(.headline).accessibilityIdentifier("programMonthHeader")
             Spacer()
-            Button { moveMonth(by: 1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
+            Button { moveMonth(by: 1) } label: { Image(systemName: "chevron.right").frame(width: GymTheme.touchMin, height: GymTheme.touchMin) }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Next month")
                 .accessibilityIdentifier("programNextMonth")
@@ -333,23 +332,23 @@ struct ProgramView: View {
 
     private var monthGrid: some View {
         let dates = calendarState.monthDates(containing: displayedMonth)
-        return VStack(spacing: 6) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 36)), count: 7), spacing: 6) {
+        return VStack(spacing: GymTheme.spacing6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: GymTheme.calendarCellMin)), count: 7), spacing: GymTheme.spacing6) {
                 ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { index in
                     Text(["M", "T", "W", "T", "F", "S", "S"][index])
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(GymTheme.textSecondary)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("programMonthWeekday-\(index)")
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Weekdays Monday through Sunday")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 36)), count: 7), spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: GymTheme.calendarCellMin)), count: 7), spacing: GymTheme.spacing6) {
                 ForEach(dates, id: \.self) { date in monthDateButton(date) }
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, GymTheme.spacing4)
         .accessibilityIdentifier("programMonthGrid")
     }
 
@@ -359,19 +358,22 @@ struct ProgramView: View {
         let isCurrentMonth = date.month == displayedMonth.month && date.year == displayedMonth.year
         let isToday = date == calendarState.currentDate
         return Button { viewModel.select(date) } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: GymTheme.spacing2) {
                 Text("\(date.day)").font(.subheadline.weight(isSelected ? .bold : .regular))
                 Image(systemName: state.systemImage ?? "circle")
                     .font(.caption2)
                     .foregroundStyle(dayStateColor(state))
+                    // GYM-54: no workout, no marker (as in the Copy picker), so Empty never
+                    // differs from Planned by color alone.
+                    .opacity(state == .empty ? 0 : 1)
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .foregroundStyle(isCurrentMonth ? Color.primary : Color.secondary)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.touchMin)
+            .foregroundStyle(isCurrentMonth ? GymTheme.textPrimary : GymTheme.textSecondary)
             .background(isSelected ? GymTheme.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: GymTheme.radiusBadge, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: GymTheme.radiusBadge, style: .continuous)
-                    .stroke(isSelected ? GymTheme.accentForeground : (isToday ? Color.primary.opacity(0.65) : .clear), lineWidth: isSelected ? 1.5 : 1)
+                    .stroke(isSelected ? GymTheme.accentForeground : (isToday ? GymTheme.todayOutline : .clear), lineWidth: isSelected ? GymTheme.selectionStroke : GymTheme.hairline)
             }
             .contentShape(Rectangle())
         }
@@ -388,22 +390,25 @@ struct ProgramView: View {
         return Button {
             viewModel.select(date)
         } label: {
-            VStack(spacing: 5) {
+            VStack(spacing: GymTheme.spacing4) {
                 Text(shortWeekday(for: date))
                     .font(.caption)
                 Text("\(date.day)")
                     .font(.headline)
                 Image(systemName: state.systemImage ?? "circle")
-                .frame(width: 16, height: 16)
+                .frame(width: GymTheme.statusMarker, height: GymTheme.statusMarker)
                 .font(.caption)
                 .foregroundStyle(dayStateColor(state))
+                // GYM-54: no workout, no marker (as in the Copy picker), so Empty never
+                // differs from Planned by color alone.
+                .opacity(state == .empty ? 0 : 1)
             }
-            .frame(maxWidth: .infinity, minHeight: 58)
-            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.weekDayHeight)
+            .padding(.vertical, GymTheme.spacing4)
             .background(isSelected ? GymTheme.accentSoft : Color.clear)
             .overlay {
                 RoundedRectangle(cornerRadius: GymTheme.radiusControl, style: .continuous)
-                    .stroke(isSelected ? GymTheme.accentForeground : Color.clear, lineWidth: 2)
+                    .stroke(isSelected ? GymTheme.accentForeground : Color.clear, lineWidth: GymTheme.selectionStroke)
             }
             .clipShape(RoundedRectangle(cornerRadius: GymTheme.radiusControl, style: .continuous))
             .contentShape(Rectangle())
@@ -417,7 +422,7 @@ struct ProgramView: View {
 
     private var dayHeader: some View {
         HStack(alignment: .center, spacing: GymTheme.spacing12) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: GymTheme.spacing2) {
                 Text(dayTitle(for: calendarState.selectedDate))
                     .font(.title3.weight(.bold))
                     .foregroundStyle(GymTheme.textPrimary)
@@ -448,9 +453,9 @@ struct ProgramView: View {
                 }
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(color)
-                .padding(.horizontal, GymTheme.spacing8 + 2)
-                .frame(height: 26)
-                .background(color.opacity(0.14), in: Capsule())
+                .padding(.horizontal, GymTheme.spacing8)
+                .frame(height: GymTheme.statusChipHeight)
+                .background(color.opacity(GymTheme.statusChipFillOpacity), in: Capsule())
                 .fixedSize()
             }
         }
@@ -505,7 +510,7 @@ struct ProgramView: View {
                 Text("Workout unavailable right now.")
                     .font(.headline)
                 Text("Check your connection. The app will retry automatically.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(GymTheme.textSecondary)
                     .accessibilityIdentifier("programUnavailableState")
             }
         } else {
@@ -513,7 +518,7 @@ struct ProgramView: View {
                 Section {
                     Label("Saved workout data is available. Changes will sync when possible.", systemImage: "icloud.slash")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(GymTheme.textSecondary)
                         .accessibilityIdentifier("programSyncUnavailableMessage")
                 }
             }
@@ -521,38 +526,24 @@ struct ProgramView: View {
             switch calendarState.selectedDayState {
             case .empty:
                 Section {
-                VStack(spacing: GymTheme.spacing16) {
-                Image(systemName: isHistorical ? "clock.arrow.circlepath" : "list.clipboard")
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(GymTheme.accentForeground)
-                    .frame(width: 72, height: 72)
-                    .background(GymTheme.accentSoft, in: Circle())
-                    .accessibilityHidden(true)
-                Text(isHistorical ? "No recorded workout." : "No workout planned yet.")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(GymTheme.textPrimary)
-                    .accessibilityIdentifier("programEmptyState")
-                Text(isHistorical ? "There is no workout history for this date." : "Create your first workout to get started.")
-                    .font(.subheadline)
-                    .foregroundStyle(GymTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-                if !isHistorical {
-                    Button("Create workout") {
-                        viewModel.createSelectedWorkout()
-                    }
-                    .buttonStyle(GymPrimaryButtonStyle())
-                    .frame(maxWidth: 240)
-                    .accessibilityIdentifier("programCreateWorkout")
-                }
-            }
-                .frame(maxWidth: .infinity, minHeight: 280)
+                    // GYM-54: the same state treatment as Today.
+                    GymStateMessage(
+                        systemImage: isHistorical ? "clock.arrow.circlepath" : "list.clipboard",
+                        title: isHistorical ? "No recorded workout." : "No workout planned yet.",
+                        message: isHistorical ? "There is no workout history for this date." : "Create your first workout to get started.",
+                        titleIdentifier: "programEmptyState",
+                        actionTitle: isHistorical ? nil : "Create workout",
+                        actionIdentifier: "programCreateWorkout",
+                        action: isHistorical ? nil : { viewModel.createSelectedWorkout() }
+                    )
+                    .padding(.vertical, GymTheme.spacing24)
                 }
             case .workout:
                 Group {
                     if orderedExercises.isEmpty {
                         Section {
                             Text("No exercises added yet.")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(GymTheme.textSecondary)
                                 .accessibilityIdentifier("programEmptyWorkout")
                         }
                     }
@@ -602,7 +593,7 @@ struct ProgramView: View {
                 if exercise.isSkipped {
                     Text("Skipped")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(GymTheme.textSecondary)
                         .accessibilityIdentifier("programHistoryExerciseSkipped-\(exercise.id.rawValue.uuidString)")
                 }
             }
@@ -638,18 +629,18 @@ struct ProgramView: View {
             ? (set.isCompleted ? "Skipped · Completed" : "Skipped")
             : (set.isCompleted ? "Completed" : "Incomplete")
         let valueKind = set.isCompleted ? "Actual" : "Planned"
-        let row = HStack(spacing: 8) {
+        let row = HStack(spacing: GymTheme.spacing8) {
             Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(set.isCompleted ? GymTheme.accentForeground : Color.secondary)
-            VStack(alignment: .leading, spacing: 2) {
+                .foregroundStyle(set.isCompleted ? GymTheme.accentForeground : GymTheme.textSecondary)
+            VStack(alignment: .leading, spacing: GymTheme.spacing2) {
                 Text("Set \(setIndex + 1)")
                 Text("\(state) · \(valueKind): \(value)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(GymTheme.textSecondary)
             }
             Spacer()
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: GymTheme.touchMin)
         // Plain buttons hit-test only drawn content; make the whole row tappable.
         .contentShape(Rectangle())
 
@@ -701,7 +692,7 @@ struct ProgramView: View {
                 Label("Add set", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(GymTheme.accentForeground)
-                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: GymTheme.touchMin, alignment: .leading)
                     .padding(.horizontal, GymTheme.spacing12)
                     .contentShape(Rectangle())
             }
@@ -726,7 +717,7 @@ struct ProgramView: View {
                 Image(systemName: exerciseSetType(exercise).systemImage)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(GymTheme.accentForeground)
-                    .frame(width: 26, height: 26)
+                    .frame(width: GymTheme.iconBadgeSize, height: GymTheme.iconBadgeSize)
                     .background(GymTheme.accentSoft, in: Circle())
                     .accessibilityLabel("Set type: \(exerciseSetType(exercise).title)")
                     .accessibilityIdentifier("programExerciseType-\(exercise.id.rawValue.uuidString)")
@@ -747,9 +738,9 @@ struct ProgramView: View {
                     Image(systemName: "ellipsis")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(GymTheme.textPrimary)
-                        .frame(width: 32, height: 32)
+                        .frame(width: GymTheme.iconButtonSize, height: GymTheme.iconButtonSize)
                         .background(GymTheme.surfaceElevated, in: Circle())
-                        .frame(width: 44, height: 44)
+                        .frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Actions for \(name), exercise \(index + 1) of \(orderedExercises.count)")
@@ -789,7 +780,7 @@ struct ProgramView: View {
                     Text("\(setIndex + 1)")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(GymTheme.textSecondary)
-                        .frame(width: 24, height: 24)
+                        .frame(width: GymTheme.indexBadgeSize, height: GymTheme.indexBadgeSize)
                         .background(GymTheme.surfaceElevated, in: Circle())
                     Text(value)
                         .font(.body.weight(.semibold))
@@ -797,7 +788,7 @@ struct ProgramView: View {
                         .foregroundStyle(GymTheme.textPrimary)
                     Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: GymTheme.touchMin)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -807,9 +798,9 @@ struct ProgramView: View {
 
             // A visual cue only: touch and hold anywhere on the tile to drag.
             Image(systemName: "line.3.horizontal")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(GymTheme.textSecondary)
-                .frame(width: 32, height: 44)
+                .frame(width: GymTheme.iconButtonSize, height: GymTheme.touchMin)
                 .contentShape(Rectangle())
                 .accessibilityLabel("Reorder set \(setIndex + 1)")
                 .accessibilityHint("Touch and hold the set, then drag up or down. Or use the Move up and Move down actions.")
@@ -1185,7 +1176,7 @@ private struct CopyWorkoutSheet: View {
                 Section {
                     HStack {
                         Button { moveSourceMonth(by: -1) } label: {
-                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                            Image(systemName: "chevron.left").frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
                         }
                         // GYM-45: without a borderless style a Form row with two
                         // buttons sends every tap to the row, so the month never changed.
@@ -1197,7 +1188,7 @@ private struct CopyWorkoutSheet: View {
                             .font(.headline)
                         Spacer()
                         Button { moveSourceMonth(by: 1) } label: {
-                            Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                            Image(systemName: "chevron.right").frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Next source month")
@@ -1209,15 +1200,15 @@ private struct CopyWorkoutSheet: View {
                     HStack(spacing: GymTheme.spacing12) {
                         Image(systemName: "doc.on.doc")
                             .font(.title3)
-                            .frame(width: 38, height: 38)
+                            .frame(width: GymTheme.iconTileSize, height: GymTheme.iconTileSize)
                             .foregroundStyle(GymTheme.accentForeground)
                             .background(GymTheme.accentSoft, in: RoundedRectangle(cornerRadius: GymTheme.radiusControl, style: .continuous))
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: GymTheme.spacing2) {
                             Text(fullDateLabel(for: selectedSourceDate))
                                 .font(.headline)
                                 .accessibilityIdentifier("copyWorkoutSourceDate")
                             Text(sourceSummary)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(GymTheme.textSecondary)
                                 .accessibilityIdentifier("copyWorkoutSummary")
                         }
                     }
@@ -1273,7 +1264,7 @@ private struct CopyWorkoutSheet: View {
                     requestCopy()
                 } label: {
                     Text(copyActionTitle)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .frame(maxWidth: .infinity, minHeight: GymTheme.buttonPrimaryHeight)
                 }
                 .buttonStyle(GymPrimaryButtonStyle())
                 .disabled(destinationMessage != nil)
@@ -1381,8 +1372,8 @@ private struct CopyWorkoutSheet: View {
             workouts: availableWorkouts
         )
         let dates = state.monthDates(containing: sourceMonth)
-        return VStack(spacing: 6) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 32)), count: 7), spacing: 4) {
+        return VStack(spacing: GymTheme.spacing6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: GymTheme.calendarCellMin)), count: 7), spacing: GymTheme.spacing4) {
                 ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { _, day in
                     Text(day)
                         .font(.caption2.weight(.semibold))
@@ -1403,14 +1394,14 @@ private struct CopyWorkoutSheet: View {
         return Button {
             selectedSourceDateValue = date.date(in: calendar) ?? selectedSourceDateValue
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: GymTheme.spacing2) {
                 Text("\(date.day)")
                     .font(.caption.weight(isSelected ? .bold : .regular))
                 Image(systemName: workout == nil ? "circle" : (state.systemImage ?? "circle"))
                     .font(.caption2)
                     .opacity(workout == nil ? 0 : 1)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.touchMin)
             .foregroundStyle(isAvailable ? sourceStateColor(state) : GymTheme.statusEmpty)
             .background(isSelected ? GymTheme.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: GymTheme.radiusBadge, style: .continuous))
             .opacity(isCurrentMonth ? 1 : 0.45)
@@ -1517,15 +1508,15 @@ private struct RepeatWorkoutSheet: View {
                     HStack(spacing: GymTheme.spacing12) {
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .font(.title3)
-                            .frame(width: 38, height: 38)
+                            .frame(width: GymTheme.iconTileSize, height: GymTheme.iconTileSize)
                             .foregroundStyle(GymTheme.accentForeground)
                             .background(GymTheme.accentSoft, in: RoundedRectangle(cornerRadius: GymTheme.radiusControl, style: .continuous))
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: GymTheme.spacing2) {
                     Text(fullDateLabel(for: sourceDate))
                                 .font(.headline)
                         .accessibilityIdentifier("repeatWorkoutSourceDate")
                     Text("\(exerciseCount) \(exerciseCount == 1 ? "exercise" : "exercises") · \(setCount) \(setCount == 1 ? "set" : "sets")")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(GymTheme.textSecondary)
                         .accessibilityIdentifier("repeatWorkoutSourceSummary")
                         }
                         Spacer()
@@ -1533,7 +1524,7 @@ private struct RepeatWorkoutSheet: View {
                     .gymCard()
 
                     GymSectionHeader(title: "Schedule")
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: GymTheme.spacing12) {
                     Text("Cadence").font(.subheadline.weight(.medium))
                     Picker("Cadence", selection: $cadenceWeeks) {
                         ForEach(1...4, id: \.self) { weeks in
@@ -1585,7 +1576,7 @@ private struct RepeatWorkoutSheet: View {
                         }
                     } label: {
                         Text(createActionTitle)
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .frame(maxWidth: .infinity, minHeight: GymTheme.buttonPrimaryHeight)
                     }
                     .buttonStyle(GymPrimaryButtonStyle())
                     .disabled(candidateDates.isEmpty || availableDates.isEmpty)
@@ -1929,7 +1920,7 @@ private struct HistoricalActualEditorSheet: View {
                 Section("Actual results") {
                     Text(route.workoutSet.displayedType.title)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(GymTheme.textSecondary)
                     if supportsReps {
                         LabeledContent("Reps") {
                             TextField("0", text: $repsText)

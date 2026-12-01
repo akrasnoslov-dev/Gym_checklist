@@ -38,6 +38,7 @@ struct TodayView: View {
     @State private var mutationError: TodayMutationError?
     @AccessibilityFocusState private var accessibilityFocus: AccessibilityFocusTarget?
     @State private var completionRestoreFocus: AccessibilityFocusTarget?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -89,13 +90,15 @@ struct TodayView: View {
                     completionRestoreFocus = nil
                 }
                 .accessibilityFocused($accessibilityFocus, equals: .completionOverlay)
+                .transition(.opacity)
             }
         }
         .gymPageBackground()
         // GYM-36: the completion popup is modal, so the tab bar is hidden
         // while it is shown instead of staying active beside the scrim.
         .toolbar(showsCompletionPopup ? .hidden : .visible, for: .tabBar)
-        .animation(.easeInOut(duration: 0.2), value: showsCompletionPopup)
+        // GYM-56: a plain fade, and none at all with Reduce Motion.
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showsCompletionPopup)
         .accessibilityIdentifier("todayScreen")
         .onChange(of: currentDate) { _, _ in
             editorRoute = nil
@@ -127,12 +130,12 @@ struct TodayView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: GymTheme.spacing4) {
             Text("Today")
                 .font(.largeTitle.weight(.bold))
             Text(dateLabel)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(GymTheme.textSecondary)
                 .accessibilityIdentifier("todayDate")
         }
         .accessibilityElement(children: .contain)
@@ -155,7 +158,7 @@ struct TodayView: View {
 
     private var loadingState: some View {
         ProgressView("Loading workout")
-            .frame(maxWidth: .infinity, minHeight: 220)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.stateMinHeight)
             .foregroundStyle(GymTheme.textSecondary)
             .accessibilityIdentifier("todayLoadingState")
     }
@@ -230,7 +233,7 @@ struct TodayView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44)
+                        .frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
                         .contentShape(Rectangle())
                 }
                 // GYM-34: VoiceOver names the exercise, and tests find the menu by ID.
@@ -239,7 +242,7 @@ struct TodayView: View {
             }
             .padding(.leading, GymTheme.spacing16)
             .padding(.trailing, GymTheme.spacing8)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.rowMin, alignment: .leading)
             .contentShape(Rectangle())
             .contextMenu {
                 Button("Skip exercise") {
@@ -279,7 +282,7 @@ struct TodayView: View {
         )
         .overlay {
             RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
-                .stroke(GymTheme.borderSubtle, lineWidth: 1)
+                .stroke(GymTheme.borderSubtle, lineWidth: GymTheme.hairline)
         }
     }
 
@@ -297,7 +300,7 @@ struct TodayView: View {
         }
         .padding(.horizontal, GymTheme.spacing16)
         .padding(.vertical, GymTheme.spacing8)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: GymTheme.rowMin, alignment: .leading)
         .contentShape(Rectangle())
     }
 
@@ -314,10 +317,10 @@ struct TodayView: View {
             } label: {
                 Label("Skipped exercises", systemImage: "arrow.uturn.backward")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(GymTheme.textSecondary)
             }
             .accessibilityIdentifier("todayRestoreSkippedExercises")
-            .frame(minHeight: 44)
+            .frame(minHeight: GymTheme.touchMin)
         }
     }
 
@@ -410,36 +413,16 @@ private struct TodayEmptyHero: View {
     let action: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: GymTheme.spacing16) {
-            Spacer(minLength: 48)
-            Image(systemName: systemImage)
-                .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(GymTheme.accentForeground)
-                .frame(width: 78, height: 78)
-                .background(GymTheme.accentSoft, in: Circle())
-                .accessibilityHidden(true)
-
-            VStack(spacing: GymTheme.spacing8) {
-                Text(title)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(GymTheme.textPrimary)
-                    .multilineTextAlignment(.center)
-                Text(message)
-                    .font(.body)
-                    .foregroundStyle(GymTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 280)
-            }
-
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(GymPrimaryButtonStyle())
-                    .frame(maxWidth: 230)
-                    .accessibilityIdentifier(actionIdentifier ?? "todayHeroAction")
-            }
-            Spacer(minLength: 48)
-        }
-        .frame(maxWidth: .infinity, minHeight: 360)
+        GymStateMessage(
+            systemImage: systemImage,
+            title: title,
+            message: message,
+            actionTitle: actionTitle,
+            actionIdentifier: actionIdentifier ?? "todayHeroAction",
+            action: action
+        )
+        .padding(.vertical, GymTheme.spacing32)
+        .frame(maxWidth: .infinity, minHeight: GymTheme.stateMinHeight)
     }
 }
 
@@ -511,7 +494,7 @@ private struct TodayCompletionOverlay: View {
                 Image(content.assetName)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 140, height: 112)
+                    .frame(width: GymTheme.completionArtWidth, height: GymTheme.completionArtHeight)
                     .accessibilityHidden(true)
                 Text(content.title)
                     .font(.title2.weight(.bold))
@@ -531,7 +514,7 @@ private struct TodayCompletionOverlay: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: GymTheme.radiusDialog, style: .continuous)
-                    .stroke(GymTheme.borderSubtle, lineWidth: 1)
+                    .stroke(GymTheme.borderSubtle, lineWidth: GymTheme.hairline)
             }
             .padding(GymTheme.spacing32)
             .accessibilityElement(children: .contain)
@@ -615,7 +598,7 @@ private struct TodaySetEditorSheet: View {
                 Section(route.workoutSet.isCompleted ? "Actual results" : "Planned set") {
                     Text(route.workoutSet.displayedType.title)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(GymTheme.textSecondary)
                     // GYM-24: only the fields of this set's type are shown.
                     if supportsReps {
                         LabeledContent("Reps") {

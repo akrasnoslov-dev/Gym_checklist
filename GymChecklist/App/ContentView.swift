@@ -430,7 +430,7 @@ private struct AuthenticatedContentView: View {
                     presentNextPersistenceIssueAfterDismissal()
                 }
                 .buttonStyle(.bordered)
-                .frame(minHeight: 44)
+                .frame(minHeight: GymTheme.touchMin)
                 .contentShape(Rectangle())
                 Spacer(minLength: 0)
                 Button(issue.presentation.retryTitle) {
@@ -444,7 +444,7 @@ private struct AuthenticatedContentView: View {
                     presentNextPersistenceIssueAfterDismissal()
                 }
                 .buttonStyle(.borderedProminent)
-                .frame(minHeight: 44)
+                .frame(minHeight: GymTheme.touchMin)
                 .contentShape(Rectangle())
             }
         }

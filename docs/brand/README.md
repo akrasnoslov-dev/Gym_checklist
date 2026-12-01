@@ -6,6 +6,7 @@ Status: **current approved logo direction** as of 2026-08-28. Keep using it unti
 - Mark: combined kettlebell / G-shape / checklist tick / barbell.
 - Palette: lime/green into mint green on an off-white background.
 - Purple is not part of the current approved brand direction.
+- Product UI palette: **Palette 2.0**, approved by the user on 2026-12-01 (GYM-53, applied in GYM-57) — accent closer to the logo's lime/mint, lime-tinted soft accent, green-tinted neutrals, amber "partial" and neutral "planned" calendar markers. Values live in [`design/tokens.json`](../../design/tokens.json); the logo gradient (`brand-lime` → `brand-mint`) stays for marks and the app icon only.
 - Wordmark in the approved reference reads **Gym Checklist**, with “Gym” in the green treatment and “Checklist” in dark charcoal.
 
 ## Files

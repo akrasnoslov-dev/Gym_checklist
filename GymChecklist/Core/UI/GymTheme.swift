@@ -6,36 +6,36 @@ import UIKit
 /// two drift. Callers use roles so Light/Dark remain adaptive.
 enum GymTheme {
     // MARK: Surfaces and text
-    static let surfaceBase = semanticColor(light: rgb(245, 245, 247), dark: rgb(0, 0, 0))
-    static let surfaceGrouped = semanticColor(light: rgb(255, 255, 255), dark: rgb(28, 28, 30))
-    static let surfaceElevated = semanticColor(light: rgb(247, 247, 249), dark: rgb(44, 44, 46))
-    static let textPrimary = semanticColor(light: rgb(23, 23, 26), dark: rgb(244, 244, 246))
-    static let textSecondary = semanticColor(light: rgb(109, 109, 115), dark: rgb(166, 166, 171))
-    static let separator = semanticColor(light: rgb(216, 216, 220), dark: rgb(69, 69, 73))
-    static let borderSubtle = semanticColor(light: rgb(227, 227, 231), dark: rgb(52, 52, 56))
+    static let surfaceBase = semanticColor(light: rgb(243, 245, 242), dark: rgb(0, 0, 0))
+    static let surfaceGrouped = semanticColor(light: rgb(255, 255, 255), dark: rgb(23, 27, 24))
+    static let surfaceElevated = semanticColor(light: rgb(248, 250, 247), dark: rgb(37, 42, 38))
+    static let textPrimary = semanticColor(light: rgb(20, 26, 22), dark: rgb(241, 244, 241))
+    static let textSecondary = semanticColor(light: rgb(91, 100, 93), dark: rgb(161, 170, 163))
+    static let separator = semanticColor(light: rgb(211, 217, 211), dark: rgb(62, 70, 64))
+    static let borderSubtle = semanticColor(light: rgb(225, 230, 224), dark: rgb(47, 53, 48))
 
     // MARK: Destructive
-    static let destructive = semanticColor(light: rgb(186, 26, 26), dark: rgb(255, 180, 171))
-    static let destructiveBorder = semanticColor(light: rgb(186, 26, 26, alpha: 0.55), dark: rgb(255, 180, 171, alpha: 0.55))
+    static let destructive = semanticColor(light: rgb(179, 38, 30), dark: rgb(255, 180, 171))
+    static let destructiveBorder = semanticColor(light: rgb(179, 38, 30, alpha: 0.55), dark: rgb(255, 180, 171, alpha: 0.55))
     /// Fill behind white swipe-action labels; `destructive` is a text color and
     /// too light as a fill in Dark mode (GYM-26).
-    static let swipeDestructive = semanticColor(light: rgb(186, 26, 26), dark: rgb(214, 48, 49))
+    static let swipeDestructive = semanticColor(light: rgb(179, 38, 30), dark: rgb(214, 48, 49))
     static let scrim = semanticColor(light: rgb(0, 0, 0, alpha: 0.28), dark: rgb(0, 0, 0, alpha: 0.48))
 
     // MARK: Accent (green/lime/mint family)
-    static let accentFill = semanticColor(light: rgb(13, 102, 59), dark: rgb(32, 126, 76))
-    static let accentForeground = semanticColor(light: rgb(13, 102, 59), dark: rgb(112, 216, 155))
-    static let accentSoft = semanticColor(light: rgb(226, 241, 233), dark: rgb(25, 61, 42))
+    static let accentFill = semanticColor(light: rgb(20, 119, 74), dark: rgb(31, 133, 80))
+    static let accentForeground = semanticColor(light: rgb(15, 107, 66), dark: rgb(134, 221, 140))
+    static let accentSoft = semanticColor(light: rgb(229, 243, 211), dark: rgb(30, 58, 33))
     static let onAccent = semanticColor(light: rgb(255, 255, 255), dark: rgb(255, 255, 255))
-    static let selectionFill = semanticColor(light: rgb(13, 102, 59, alpha: 0.12), dark: rgb(112, 216, 155, alpha: 0.12))
+    static let selectionFill = semanticColor(light: rgb(15, 107, 66, alpha: 0.12), dark: rgb(134, 221, 140, alpha: 0.12))
     static let todayOutline = semanticColor(light: rgb(0, 0, 0, alpha: 0.65), dark: rgb(255, 255, 255, alpha: 0.65))
 
     // MARK: Program day status (always paired with a distinct SF Symbol)
-    static let statusPlanned = accentForeground
+    static let statusPlanned = textSecondary
     static let statusCompleted = accentForeground
-    static let statusPartial = semanticColor(light: rgb(255, 149, 0), dark: rgb(255, 159, 10))
+    static let statusPartial = semanticColor(light: rgb(180, 83, 9), dark: rgb(245, 184, 61))
     static let statusIncomplete = destructive
-    static let statusEmpty = semanticColor(light: rgb(109, 109, 115, alpha: 0.45), dark: rgb(166, 166, 171, alpha: 0.45))
+    static let statusEmpty = semanticColor(light: rgb(91, 100, 93, alpha: 0.45), dark: rgb(161, 170, 163, alpha: 0.45))
 
     // MARK: Spacing (4pt rhythm; 2 and 6 only inside dense calendars)
     static let spacing2: CGFloat = 2

@@ -4,7 +4,7 @@
     "GymChecklist/App/ContentView.swift": {"count": 2, "issue": "GYM-56"},
     "GymChecklist/Features/Auth/RegistrationView.swift": {"count": 9, "issue": "GYM-55"},
     "GymChecklist/Features/Exercises/ExercisePickerView.swift": {"count": 4, "issue": "GYM-55"},
-    "GymChecklist/Features/Program/ProgramView.swift": {"count": 57, "issue": "GYM-54"},
+    "GymChecklist/Features/Program/ProgramView.swift": {"count": 51, "issue": "GYM-54"},
     "GymChecklist/Features/Settings/SettingsView.swift": {"count": 16, "issue": "GYM-55"},
     "GymChecklist/Features/Today/TodayView.swift": {"count": 12, "issue": "GYM-56"}
   }

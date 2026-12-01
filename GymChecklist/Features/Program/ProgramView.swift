@@ -244,11 +244,11 @@ struct ProgramView: View {
     private var programLegend: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: GymTheme.spacing12) {
-                legendItem("Empty", symbol: "circle", color: GymTheme.textSecondary)
-                legendItem("Planned", symbol: "circle", color: GymTheme.accentForeground)
-                legendItem("Partial", symbol: "circle.lefthalf.filled", color: .orange)
-                legendItem("Completed", symbol: "checkmark.circle.fill", color: GymTheme.accentForeground)
-                legendItem("Incomplete", symbol: "exclamationmark.circle", color: GymTheme.destructive)
+                legendItem("Empty", symbol: "circle", color: GymTheme.statusEmpty)
+                legendItem("Planned", symbol: "circle", color: GymTheme.statusPlanned)
+                legendItem("Partial", symbol: "circle.lefthalf.filled", color: GymTheme.statusPartial)
+                legendItem("Completed", symbol: "checkmark.circle.fill", color: GymTheme.statusCompleted)
+                legendItem("Incomplete", symbol: "exclamationmark.circle", color: GymTheme.statusIncomplete)
             }
             .font(.caption2)
             // GYM-47: the scroll view clipped the first icon at its edges,
@@ -889,12 +889,7 @@ struct ProgramView: View {
     private var isHistorical: Bool { calendarState.selectedDate < viewModel.currentDate }
 
     private func dayStateColor(_ state: ProgramDayState) -> Color {
-        switch state {
-        case .empty: GymTheme.textSecondary.opacity(0.45)
-        case .workout(.planned), .workout(.completed): GymTheme.accentForeground
-        case .workout(.partial): .orange
-        case .workout(.incomplete): GymTheme.destructive
-        }
+        state.statusColor
     }
 
     private func moveWeek(by offset: Int) {
@@ -1416,7 +1411,7 @@ private struct CopyWorkoutSheet: View {
                     .opacity(workout == nil ? 0 : 1)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .foregroundStyle(isAvailable ? sourceStateColor(state) : GymTheme.textSecondary.opacity(0.45))
+            .foregroundStyle(isAvailable ? sourceStateColor(state) : GymTheme.statusEmpty)
             .background(isSelected ? GymTheme.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: GymTheme.radiusBadge, style: .continuous))
             .opacity(isCurrentMonth ? 1 : 0.45)
             .contentShape(Rectangle())
@@ -1434,12 +1429,7 @@ private struct CopyWorkoutSheet: View {
     }
 
     private func sourceStateColor(_ state: ProgramDayState) -> Color {
-        switch state {
-        case .empty: GymTheme.textSecondary.opacity(0.45)
-        case .workout(.planned), .workout(.completed): GymTheme.accentForeground
-        case .workout(.partial): .orange
-        case .workout(.incomplete): GymTheme.destructive
-        }
+        state.statusColor
     }
 
     private func requestCopy() {
@@ -2016,6 +2006,20 @@ private struct HistoricalActualEditorSheet: View {
             } else {
                 showsSaveError = true
             }
+        }
+    }
+}
+
+extension ProgramDayState {
+    /// One status palette for the week strip, month grid, legend and the
+    /// Copy/Repeat date pickers (GYM-57). Always paired with a distinct symbol.
+    var statusColor: Color {
+        switch self {
+        case .empty: GymTheme.statusEmpty
+        case .workout(.planned): GymTheme.statusPlanned
+        case .workout(.completed): GymTheme.statusCompleted
+        case .workout(.partial): GymTheme.statusPartial
+        case .workout(.incomplete): GymTheme.statusIncomplete
         }
     }
 }

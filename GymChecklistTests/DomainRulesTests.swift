@@ -2777,11 +2777,19 @@ final class WorkoutViewModelTests: XCTestCase {
         ]
         XCTAssertEqual(result.createdDates, expectedDates)
         XCTAssertEqual(result.skippedOccupiedDates, [occupiedDate])
-        XCTAssertEqual(repository.workout(on: sourceDate), sourceBeforeRepeat)
         XCTAssertEqual(repository.workout(on: occupiedDate), occupied)
         XCTAssertEqual(viewModel.selectedDate, sourceDate)
 
         let copies = try expectedDates.map { try XCTUnwrap(repository.workout(on: $0)) }
+        // GYM-60: the source and its copies share one series label; nothing
+        // else on the source changes, and the occupied day stays outside.
+        let seriesID = try XCTUnwrap(copies.first?.seriesID)
+        XCTAssertTrue(copies.allSatisfy { $0.seriesID == seriesID })
+        var labelledSource = sourceBeforeRepeat
+        labelledSource.seriesID = seriesID
+        labelledSource.updatedAt = timestamp
+        XCTAssertEqual(repository.workout(on: sourceDate), labelledSource)
+        XCTAssertNil(repository.workout(on: occupiedDate)?.seriesID)
         XCTAssertEqual(copies.map(\.createdAt), Array(repeating: timestamp, count: 3))
         XCTAssertEqual(copies.map(\.updatedAt), Array(repeating: timestamp, count: 3))
         XCTAssertEqual(copies.compactMap { $0.exercises.first?.id }, copiedExerciseIDs)
@@ -2807,7 +2815,7 @@ final class WorkoutViewModelTests: XCTestCase {
         let firstExerciseID = try XCTUnwrap(firstCopy.exercises.first?.id)
         let firstSetID = try XCTUnwrap(firstCopy.exercises.first?.sets.first?.id)
         try viewModel.editSet(firstSetID, in: firstExerciseID, on: expectedDates[0], reps: 12, weight: 50, timeSeconds: 0)
-        XCTAssertEqual(repository.workout(on: sourceDate), sourceBeforeRepeat)
+        XCTAssertEqual(repository.workout(on: sourceDate), labelledSource)
         XCTAssertEqual(repository.workout(on: expectedDates[1])?.exercises.first?.sets.first?.reps, 8)
         XCTAssertEqual(repository.workout(on: expectedDates[0])?.exercises.first?.sets.first?.reps, 12)
     }

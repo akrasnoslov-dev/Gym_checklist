@@ -49,12 +49,14 @@ service cloud.firestore {
         && data.keys().hasOnly(['workout', 'exercises'])
         && data.keys().hasAll(['workout', 'exercises'])
         && workout is map
-        && workout.keys().hasOnly(['id', 'localDate', 'createdAt', 'updatedAt'])
+        && workout.keys().hasOnly(['id', 'localDate', 'createdAt', 'updatedAt', 'seriesId'])
         && workout.keys().hasAll(['id', 'localDate', 'createdAt', 'updatedAt'])
         && isUuid(workout.id)
         && workout.localDate == workoutDate
         && workout.createdAt is timestamp
         && workout.updatedAt is timestamp
+        // GYM-60: optional label shared by the workouts one Repeat created.
+        && (!('seriesId' in workout) || isUuid(workout.seriesId))
         && data.exercises is list
         && data.exercises.size() <= 200;
     }

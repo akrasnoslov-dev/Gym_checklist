@@ -5,14 +5,8 @@ History lives in `git log` and Linear (team GYM). This file holds only the curre
 ## Current state (2026-12-01)
 
 - **MVP 1.0 released to `main`** (tag [`mvp-1.0`](https://github.com/akrasnoslov-dev/Gym_checklist/releases/tag/mvp-1.0), accepted 2026-11-23, GYM-46/50/51).
-- **Active stage: Design System 2.0** (Linear project, GYM-52…59), on stacked PRs into `dev`:
-  - GYM-52 #47 — `design/tokens.json` as source of truth, `verify_design_tokens.ps1` in Linux checks, AccentColor.
-  - GYM-57 #49 — Palette 2.0 (approved by the user, GYM-53).
-  - GYM-56 #50 — shared `GymStateMessage`, token-only Today.
-  - GYM-55 #51 — token-only Settings/Auth/Exercises, logo on sign-in.
-  - GYM-54 #52 — token-only Program, one status vocabulary.
-  - GYM-58 — this docs update.
-- After the stack every screen file is free of raw style literals; CI keeps it that way.
+- **Design System 2.0 merged into `dev`** (GYM-52…59, iPhone check №7 passed): `design/tokens.json` is the source of truth, Palette 2.0, every screen token-only, CI ratchet in `verify_design_tokens.ps1`.
+- **Version 1.1 (build 2) on `dev`**: Design System 2.0 + GYM-60 Repeat series (delete / apply plan / move this and later workouts; history is never rewritten). Needs the `seriesId` Firestore rule deployed (`firestore-rules-drift.yml`, deploy=true, user approval).
 - Deferred (each needs an explicit user decision): Apple Developer Program, TestFlight/App Store, paid signing, Blaze billing, `functions:deleteAccount` deployment, live Sign in with Apple.
 
 ## Gate
@@ -21,7 +15,7 @@ Green required CI on the exact PR head SHA + the relevant checklist. No gate-rec
 
 ## Next step
 
-1. Merge the Design System 2.0 stack into `dev` in order (#47 → #49 → #50 → #51 → #52 → GYM-58) as each gets green CI.
-2. iPhone check №7 (GYM-59): one combined IPA after the stack is merged.
+1. Deploy Firestore rules with `seriesId` from `dev`, then install the 1.1 IPA.
+2. iPhone check of Repeat series (GYM-60): repeat a workout, then delete / apply plan / move from a later copy.
 
 `dev -> main` only with explicit user approval.

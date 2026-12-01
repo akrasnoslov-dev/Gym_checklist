@@ -244,7 +244,7 @@ Do not attach Firebase billing, upgrade to Blaze, or activate a paid Apple servi
 Do not add:
 - custom server/API without demonstrated need,
 - separate sync engine when Firestore behavior is sufficient,
-- complex recurrence engine,
+- complex recurrence engine (a Repeat series is only a `seriesId` label on independent workouts, GYM-60),
 - immutable plan-version history,
 - reactive/event frameworks beyond what Swift/SwiftUI provides unless justified,
 - third-party UI frameworks for basic screens.

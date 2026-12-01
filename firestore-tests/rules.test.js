@@ -137,6 +137,14 @@ describe('workouts validation', () => {
   test('too many exercises is rejected', async () => {
     await assertFails(setDoc(ref(), { ...clientWorkout(), exercises: Array(201).fill({}) }));
   });
+  test('workout from a repeat series (seriesId) is valid (GYM-60)', async () => {
+    const w = clientWorkout(); w.workout.seriesId = UUID_C;
+    await assertSucceeds(setDoc(ref(), w));
+  });
+  test('seriesId must be a UUID (GYM-60)', async () => {
+    const w = clientWorkout(); w.workout.seriesId = 'series-1';
+    await assertFails(setDoc(ref(), w));
+  });
   test('extra workout key is rejected', async () => {
     const w = clientWorkout(); w.workout.userID = 'bob';
     await assertFails(setDoc(ref(), w));

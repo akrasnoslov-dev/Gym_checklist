@@ -37,7 +37,7 @@ struct ExercisePickerView: View {
                                 .font(.body.weight(.semibold))
                         }
                         .foregroundStyle(GymTheme.accentForeground)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: GymTheme.touchMin)
                     }
                     .accessibilityIdentifier("exercisePickerAddCustom")
                 }
@@ -70,7 +70,7 @@ struct ExercisePickerView: View {
                                     }
                                 } label: {
                                     Image(systemName: "ellipsis")
-                                        .frame(width: 44, height: 44)
+                                        .frame(width: GymTheme.touchMin, height: GymTheme.touchMin)
                                         .contentShape(Rectangle())
                                 }
                                 .accessibilityLabel("Manage \(exercise.name)")
@@ -203,7 +203,7 @@ struct ExercisePickerView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(GymTheme.accentForeground)
             }
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.formRowMin, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -253,7 +253,7 @@ private struct CustomExerciseView: View {
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
-                        .stroke(GymTheme.borderSubtle, lineWidth: 1)
+                        .stroke(GymTheme.borderSubtle, lineWidth: GymTheme.hairline)
                 }
 
                 Text("This exercise will be saved to your library.")

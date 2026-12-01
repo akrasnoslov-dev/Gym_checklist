@@ -71,6 +71,9 @@ enum GymTheme {
     static let statusChipHeight: CGFloat = 26
     static let iconDiscLarge: CGFloat = 78
     static let stateIcon: CGFloat = 30
+    static let formRowMin: CGFloat = 48
+    static let numericFieldWidth: CGFloat = 100
+    static let brandMarkHeight: CGFloat = 64
     static let stateMinHeight: CGFloat = 360
     static let stateTextMaxWidth: CGFloat = 280
     static let stateActionMaxWidth: CGFloat = 240

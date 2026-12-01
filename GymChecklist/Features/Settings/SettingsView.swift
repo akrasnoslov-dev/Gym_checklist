@@ -375,7 +375,7 @@ struct SettingsView: View {
                                         .font(.footnote.weight(.semibold))
                                         .foregroundStyle(GymTheme.textSecondary)
                                 }
-                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .frame(maxWidth: .infinity, minHeight: GymTheme.formRowMin)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -401,7 +401,7 @@ struct SettingsView: View {
                                         .font(.footnote.weight(.semibold))
                                 }
                             }
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .frame(maxWidth: .infinity, minHeight: GymTheme.formRowMin)
                             .padding(.horizontal, GymTheme.spacing16)
                             .contentShape(Rectangle())
                         }
@@ -413,7 +413,7 @@ struct SettingsView: View {
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
-                                .stroke(GymTheme.destructive.opacity(0.55), lineWidth: 1)
+                                .stroke(GymTheme.destructiveBorder, lineWidth: GymTheme.hairline)
                         }
                         .disabled(isDeletingAccount)
                         .accessibilityIdentifier("accountDelete")
@@ -505,7 +505,7 @@ struct SettingsView: View {
         )
         .overlay {
             RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
-                .stroke(GymTheme.borderSubtle, lineWidth: 1)
+                .stroke(GymTheme.borderSubtle, lineWidth: GymTheme.hairline)
         }
     }
 
@@ -523,7 +523,7 @@ struct SettingsView: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(GymTheme.textSecondary)
             }
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.formRowMin)
             .padding(.horizontal, GymTheme.spacing16)
             .contentShape(Rectangle())
         }
@@ -639,7 +639,7 @@ struct SettingsView: View {
             }
         }
         .signInWithAppleButtonStyle(.black)
-        .frame(minHeight: 44)
+        .frame(minHeight: GymTheme.touchMin)
         .disabled(isDeletingAccount)
         .accessibilityIdentifier("accountDeleteVerifyApple")
     }
@@ -671,7 +671,7 @@ struct SettingsView: View {
                 if didDelete { isGoogleAccountDeletionReauthenticationPresented = false }
             }
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: GymTheme.touchMin)
         .disabled(isDeletingAccount)
         .accessibilityIdentifier("accountDeleteVerifyGoogle")
     }
@@ -744,14 +744,14 @@ private struct ProfileEditorSheet: View {
                             .labelsHidden()
                             .accessibilityIdentifier("profileSex")
                         }
-                        .frame(minHeight: 50)
+                        .frame(minHeight: GymTheme.formRowMin)
                         .padding(.horizontal, GymTheme.spacing16)
 
                         Divider().overlay(GymTheme.separator)
 
                         Toggle("Date of birth", isOn: $hasDateOfBirth)
                             .tint(GymTheme.accentFill)
-                            .frame(minHeight: 50)
+                            .frame(minHeight: GymTheme.formRowMin)
                             .padding(.horizontal, GymTheme.spacing16)
                             .accessibilityIdentifier("profileDateOfBirthEnabled")
 
@@ -763,7 +763,7 @@ private struct ProfileEditorSheet: View {
                                 in: ...Date(),
                                 displayedComponents: .date
                             )
-                            .frame(minHeight: 50)
+                            .frame(minHeight: GymTheme.formRowMin)
                             .padding(.horizontal, GymTheme.spacing16)
                             .accessibilityIdentifier("profileDateOfBirth")
                         }
@@ -776,12 +776,12 @@ private struct ProfileEditorSheet: View {
                             TextField("cm", text: $heightText)
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)
-                                .frame(width: 100)
+                                .frame(width: GymTheme.numericFieldWidth)
                                 .accessibilityIdentifier("profileHeight")
                             Text("cm")
                                 .foregroundStyle(GymTheme.textSecondary)
                         }
-                        .frame(minHeight: 50)
+                        .frame(minHeight: GymTheme.formRowMin)
                         .padding(.horizontal, GymTheme.spacing16)
                     }
                     .background(
@@ -790,7 +790,7 @@ private struct ProfileEditorSheet: View {
                     )
                     .overlay {
                         RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
-                            .stroke(GymTheme.borderSubtle, lineWidth: 1)
+                            .stroke(GymTheme.borderSubtle, lineWidth: GymTheme.hairline)
                     }
 
                     Button("Save", action: saveProfile)
@@ -928,7 +928,7 @@ private struct BodyWeightHistorySheet: View {
             .accessibilityIdentifier("bodyWeightSave")
             if editingMeasurement != nil {
                 Button("Cancel editing", action: clearEditor)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: GymTheme.touchMin)
                     .foregroundStyle(GymTheme.accentForeground)
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("bodyWeightCancelEdit")
@@ -951,7 +951,7 @@ private struct BodyWeightHistorySheet: View {
     /// GYM-33: the whole row is one edit button.
     private func measurementRow(_ measurement: BodyWeightMeasurement) -> some View {
         let isEditing = editingMeasurement?.id == measurement.id
-        let rowBackground: Color = isEditing ? GymTheme.accentForeground.opacity(0.12) : GymTheme.surfaceGrouped
+        let rowBackground: Color = isEditing ? GymTheme.selectionFill : GymTheme.surfaceGrouped
         let weight = weightLabel(measurement)
         let date = measurementDateLabel(measurement)
         return Button {
@@ -968,7 +968,7 @@ private struct BodyWeightHistorySheet: View {
                     .foregroundStyle(GymTheme.accentForeground)
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: GymTheme.touchMin, alignment: .leading)
             .padding(.horizontal, GymTheme.spacing16)
             .contentShape(Rectangle())
         }

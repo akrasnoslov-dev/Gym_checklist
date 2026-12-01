@@ -19,12 +19,14 @@ struct RegistrationView: View {
                 VStack(spacing: GymTheme.spacing20) {
                     Spacer(minLength: 54)
 
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 32, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 58, height: 58)
-                        .background(GymTheme.accentFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    // GYM-55: the approved logo mark instead of a generic
+                    // checkmark tile. Transparent, so it sits on both themes.
+                    Image("BrandMark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: GymTheme.brandMarkHeight)
                         .accessibilityHidden(true)
+                        .accessibilityIdentifier("authBrandMark")
 
                     VStack(spacing: GymTheme.spacing8) {
                         Text(authTitle)
@@ -85,7 +87,7 @@ struct RegistrationView: View {
                     )
                     .overlay {
                         RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
-                            .stroke(GymTheme.borderSubtle, lineWidth: 1)
+                            .stroke(GymTheme.borderSubtle, lineWidth: GymTheme.hairline)
                     }
 
                     if !isSignIn && !isResettingPassword {
@@ -131,11 +133,11 @@ struct RegistrationView: View {
 
                     if !isResettingPassword {
                         HStack(spacing: GymTheme.spacing12) {
-                            Rectangle().fill(GymTheme.separator).frame(height: 1)
+                            Rectangle().fill(GymTheme.separator).frame(height: GymTheme.hairline)
                             Text("or")
                                 .font(.footnote)
                                 .foregroundStyle(GymTheme.textSecondary)
-                            Rectangle().fill(GymTheme.separator).frame(height: 1)
+                            Rectangle().fill(GymTheme.separator).frame(height: GymTheme.hairline)
                         }
 
                         if DemoMode.isEnabled || FirebaseBootstrap.isRunningTests() {
@@ -248,7 +250,7 @@ struct RegistrationView: View {
             }
         }
         .signInWithAppleButtonStyle(.black)
-        .frame(minHeight: 44)
+        .frame(minHeight: GymTheme.touchMin)
         .disabled(viewModel.isSubmitting)
         .accessibilityIdentifier("authSignInWithApple")
     }
@@ -257,7 +259,7 @@ struct RegistrationView: View {
         GoogleSignInButton {
             Task { _ = await viewModel.signInWithGoogle() }
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: GymTheme.touchMin)
         .disabled(viewModel.isSubmitting)
         .accessibilityIdentifier("authSignInWithGoogle")
     }

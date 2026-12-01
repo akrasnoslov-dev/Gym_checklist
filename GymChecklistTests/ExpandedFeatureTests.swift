@@ -1504,7 +1504,8 @@ final class WorkoutSeriesTests: XCTestCase {
         model.select(weeks[0])
         let seriesID = try XCTUnwrap(repository.workout(on: weeks[0])?.seriesID)
 
-        let result = try model.moveSeries(from: weeks[0], byDays: 2)
+        // The series is on Fridays; Sunday is two days later in the same week.
+        let result = try model.moveSeries(from: weeks[0], toWeekday: 1)
 
         let moved = [weeks[0], weeks[1], weeks[3]].map { $0.adding(days: 2, calendar: Self.calendar)! }
         XCTAssertEqual(result.changedDates, moved)
@@ -1519,13 +1520,52 @@ final class WorkoutSeriesTests: XCTestCase {
         XCTAssertEqual(model.selectedDate, moved[0])
     }
 
-    func testMoveSeriesRejectsAWholeWeekOrNoShift() throws {
+    func testMoveSeriesRejectsAnInvalidWeekday() throws {
         let (_, model) = try makeSeries()
-        for offset in [0, 7, -7] {
-            XCTAssertThrowsError(try model.moveSeries(from: today, byDays: offset)) { error in
+        for weekday in [0, 8] {
+            XCTAssertThrowsError(try model.moveSeries(from: today, toWeekday: weekday)) { error in
                 XCTAssertEqual(error as? ProgramPlanningError, .invalidSeriesMove)
             }
         }
+    }
+
+    // Review: after a partial move, each workout goes to the chosen day of
+    // its own week, not by the anchor's offset.
+    func testMoveSeriesTargetsTheChosenWeekdayOfEachWorkoutsWeek() throws {
+        let (repository, model) = try makeSeries()
+        let blocked = try XCTUnwrap(weeks[2].adding(days: 2, calendar: Self.calendar))
+        _ = repository.createEmptyWorkout(on: blocked, at: .distantPast)
+        _ = try model.moveSeries(from: weeks[0], toWeekday: 1)
+        try repository.deleteWorkout(on: blocked)
+        // weeks[2] stayed on Friday; the others are on Sunday.
+        let sunday = try XCTUnwrap(weeks[0].adding(days: 2, calendar: Self.calendar))
+
+        let result = try model.moveSeries(from: sunday, toWeekday: 2)
+
+        let mondays = [weeks[0], weeks[1], weeks[2], weeks[3]].map { $0.adding(days: -4, calendar: Self.calendar)! }
+        XCTAssertEqual(result.changedDates, mondays)
+        for monday in mondays {
+            XCTAssertNotNil(repository.workout(on: monday))
+        }
+    }
+
+    // Review: completed sets inside a skipped exercise still count as history.
+    func testSeriesActionsKeepWorkoutsWithSkippedOrCompletedExercises() throws {
+        let (repository, model) = try makeSeries()
+        var workout = try XCTUnwrap(repository.workout(on: weeks[1]))
+        workout.exercises[0].sets[0].complete(at: .distantPast)
+        workout.exercises[0].isSkipped = true
+        workout.exercises.append(WorkoutExercise(
+            id: WorkoutExerciseID(), exerciseID: SystemExerciseCatalog.all[1].id, customName: nil,
+            order: 1, isSkipped: false, sets: [WorkoutSet(order: 0, reps: 5)]
+        ))
+        try repository.save(workout)
+        XCTAssertEqual(workout.completionStatus, .planned)
+
+        let result = try model.deleteSeriesWorkouts(from: weeks[0])
+
+        XCTAssertEqual(result.keptDates, [weeks[1]])
+        XCTAssertEqual(repository.workout(on: weeks[1]), workout)
     }
 
     func testFirestoreMappingKeepsTheSeriesLabel() throws {

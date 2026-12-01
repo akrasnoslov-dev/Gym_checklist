@@ -78,6 +78,10 @@ final class WorkoutViewModel: ObservableObject {
     private var workoutFailureObservation: PersistenceFailureObservation?
     private var customExerciseFailureObservation: PersistenceFailureObservation?
     private var persistenceIssues = PersistenceIssueQueue()
+    /// GYM-60: a Move is a create on the new day plus a delete on the old one.
+    /// Each half can be rejected on its own, so the pair is kept here to undo
+    /// the other half (keyed by the moved copy's ID).
+    private var pendingSeriesMoves: [WorkoutID: (original: Workout, moved: Workout)] = [:]
 
     init(
         repository: WorkoutRepository,
@@ -417,16 +421,22 @@ final class WorkoutViewModel: ObservableObject {
         )
     }
 
-    /// Moves this and later planned workouts of the series by `offset` days
-    /// (less than a week, so the copies never land on each other). A day that
+    /// Moves this and later planned workouts of the series to `weekday`
+    /// (Calendar numbering, 1 = Sunday) within each workout's own Monday-first
+    /// week, so earlier partial moves do not skew later ones. A day that
     /// already has a workout, or that would fall before today, is skipped.
-    func moveSeries(from date: LocalDate, byDays offset: Int) throws -> WorkoutSeriesChangeResult {
-        guard offset != 0, abs(offset) < 7 else { throw ProgramPlanningError.invalidSeriesMove }
+    func moveSeries(from date: LocalDate, toWeekday weekday: Int) throws -> WorkoutSeriesChangeResult {
+        guard (1...7).contains(weekday) else { throw ProgramPlanningError.invalidSeriesMove }
         let range = try seriesRange(from: date)
         var movedDates: [LocalDate] = []
         var keptDates = range.kept
         defer { workouts = repository.workouts }
         for workout in range.changeable {
+            guard let day = workout.localDate.date(in: calendar) else { continue }
+            let offset = Self.mondayFirstPosition(weekday)
+                - Self.mondayFirstPosition(calendar.component(.weekday, from: day))
+            // Already on the chosen day: nothing to move.
+            guard offset != 0 else { continue }
             guard let target = workout.localDate.adding(days: offset, calendar: calendar),
                   target >= currentDate,
                   repository.workout(on: target) == nil
@@ -438,13 +448,58 @@ final class WorkoutViewModel: ObservableObject {
             moved.id = makeWorkoutID()
             moved.localDate = target
             moved.updatedAt = now()
-            // Create first, then delete: a failure never loses the workout.
+            // Create first, then delete. If either half is rejected later,
+            // handleWorkoutPersistenceFailure undoes the other half.
             try repository.save(moved)
-            try repository.deleteWorkout(on: workout.localDate)
+            pendingSeriesMoves[moved.id] = (workout, moved)
+            do {
+                try repository.deleteWorkout(on: workout.localDate)
+            } catch {
+                pendingSeriesMoves[moved.id] = nil
+                try? repository.deleteWorkout(on: target)
+                throw error
+            }
             movedDates.append(target)
             if selectedDate == workout.localDate { selectedDate = target }
         }
         return WorkoutSeriesChangeResult(changedDates: movedDates, keptDates: keptDates.sorted())
+    }
+
+    /// Monday = 0 … Sunday = 6, the week Program shows.
+    nonisolated static func mondayFirstPosition(_ weekday: Int) -> Int {
+        (weekday + 5) % 7
+    }
+
+    /// GYM-60: a rejected half of a Move undoes the other half, so the
+    /// workout is never lost (rejected create) or doubled (rejected delete).
+    /// Returns true when the failure belonged to a Move and was handled.
+    private func recoverSeriesMove(after failure: WorkoutPersistenceFailure) -> Bool {
+        switch failure {
+        case let .saveRejected(workout):
+            guard let move = pendingSeriesMoves.removeValue(forKey: workout.id) else { return false }
+            if repository.workout(on: move.original.localDate) == nil {
+                try? repository.save(move.original)
+            }
+        case let .deleteRejected(workout):
+            guard let entry = pendingSeriesMoves.first(where: { $0.value.original.localDate == workout.localDate }) else {
+                return false
+            }
+            pendingSeriesMoves[entry.key] = nil
+            if repository.workout(on: entry.value.moved.localDate)?.id == entry.value.moved.id {
+                try? repository.deleteWorkout(on: entry.value.moved.localDate)
+            }
+        case .saveUnconfirmedAfterRestart, .deleteUnconfirmedAfterRestart:
+            return false
+        }
+        workouts = repository.workouts
+        presentPersistenceIssue(
+            documentKey: "series-move",
+            title: "Workout wasn’t moved",
+            message: "It stays on its original day. Try moving the series again.",
+            retryTitle: "OK",
+            secondaryTitle: "Dismiss"
+        ) {}
+        return true
     }
 
     private func seriesMembers(_ seriesID: WorkoutSeriesID) -> [Workout] {
@@ -453,9 +508,13 @@ final class WorkoutViewModel: ObservableObject {
             .sorted { $0.localDate < $1.localDate }
     }
 
-    /// History is never rewritten: only planned workouts from today on change.
+    /// History is never rewritten: only untouched workouts from today on
+    /// change. Not `completionStatus`: it ignores completed sets inside a
+    /// skipped exercise, and a skip is a recorded choice too.
     private func isChangeableSeriesMember(_ workout: Workout) -> Bool {
-        workout.localDate >= currentDate && workout.completionStatus == .planned
+        workout.localDate >= currentDate && !workout.exercises.contains { exercise in
+            exercise.isSkipped || exercise.sets.contains(where: \.isCompleted)
+        }
     }
 
     private func seriesRange(from date: LocalDate) throws -> (changeable: [Workout], kept: [LocalDate]) {
@@ -939,6 +998,7 @@ final class WorkoutViewModel: ObservableObject {
     }
 
     private func handleWorkoutPersistenceFailure(_ failure: WorkoutPersistenceFailure) {
+        if recoverSeriesMove(after: failure) { return }
         switch failure {
         case let .saveRejected(workout):
             presentPersistenceIssue(

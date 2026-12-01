@@ -269,11 +269,11 @@ struct ProgramView: View {
             }
             .accessibilityIdentifier("programSeriesApplyPlanConfirm")
         case let .move(date):
-            ForEach(seriesMoveTargets(from: date), id: \.offset) { target in
-                Button("Move to \(target.weekday)") {
-                    runSeriesAction { try viewModel.moveSeries(from: date, byDays: target.offset) }
+            ForEach(seriesMoveTargets(from: date), id: \.weekday) { target in
+                Button("Move to \(target.name)") {
+                    runSeriesAction { try viewModel.moveSeries(from: date, toWeekday: target.weekday) }
                 }
-                .accessibilityIdentifier("programSeriesMove-\(target.weekday)")
+                .accessibilityIdentifier("programSeriesMove-\(target.name)")
             }
         }
         Button("Cancel", role: .cancel) { seriesAction = nil }
@@ -290,19 +290,13 @@ struct ProgramView: View {
         }
     }
 
-    /// The other six days of the selected workout's week, as day offsets.
-    private func seriesMoveTargets(from date: LocalDate) -> [(weekday: String, offset: Int)] {
-        let calendar = calendarState.calendar
-        let locale = Locale(identifier: "en")
-        guard let value = date.date(in: calendar) else { return [] }
-        let weekday = calendar.component(.weekday, from: value)
-        let position = (weekday - calendar.firstWeekday + 7) % 7
-        return (0..<7).compactMap { index in
-            let offset = index - position
-            guard offset != 0,
-                  let target = calendar.date(byAdding: .day, value: offset, to: value)
-            else { return nil }
-            return (target.formatted(.dateTime.weekday(.wide).locale(locale)), offset)
+    /// The other six weekdays, Monday first (Calendar numbering, 1 = Sunday).
+    private func seriesMoveTargets(from date: LocalDate) -> [(weekday: Int, name: String)] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en")
+        let current = date.date(in: calendarState.calendar).map { calendarState.calendar.component(.weekday, from: $0) }
+        return [2, 3, 4, 5, 6, 7, 1].compactMap { weekday in
+            weekday == current ? nil : (weekday, calendar.weekdaySymbols[weekday - 1])
         }
     }
 

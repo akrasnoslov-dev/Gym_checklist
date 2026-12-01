@@ -209,6 +209,7 @@ $stylePatterns = @(
     'cornerRadius:\s*\d',
     'Color\.(primary|secondary|white|black|gray|red|green|blue|orange|yellow|purple|pink)\b',
     '(\(|:\s)\.(orange|red|green|blue|gray|yellow|purple|pink|white|black)\b',
+    '(foregroundStyle|foregroundColor|tint)\(\.(primary|secondary|tertiary)\)',
     '\.font\(\.system\(size:',
     '\.opacity\(0?\.\d+\)',
     '\b(spacing|minHeight|height|width|minimum|lineWidth):\s*[1-9]\d*(\.\d+)?\b',

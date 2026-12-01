@@ -275,10 +275,10 @@ struct TodayView: View {
         }
         .background(
             GymTheme.surfaceElevated,
-            in: RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+            in: RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
                 .stroke(GymTheme.borderSubtle, lineWidth: 1)
         }
     }

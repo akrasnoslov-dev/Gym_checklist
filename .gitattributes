@@ -1,1 +1,2 @@
 graphify-out/graph.json merge=graphify
+scripts/git-hooks/* text eol=lf

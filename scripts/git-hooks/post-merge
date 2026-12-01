@@ -1,0 +1,10 @@
+#!/bin/sh
+# graphify-post-merge (repo-owned; installed by scripts/install_graphify_hooks.ps1)
+# `graphify hook install` only adds post-commit/post-checkout, so `git pull`
+# (merge or fast-forward) would leave graphify-out/ stale. Reuse the graphify
+# post-checkout rebuild for the ORIG_HEAD -> HEAD range.
+HOOK_DIR=$(dirname "$0")
+[ -x "$HOOK_DIR/post-checkout" ] || exit 0
+PREV=$(git rev-parse -q --verify ORIG_HEAD 2>/dev/null) || exit 0
+NEW=$(git rev-parse -q --verify HEAD 2>/dev/null) || exit 0
+exec "$HOOK_DIR/post-checkout" "$PREV" "$NEW" 1

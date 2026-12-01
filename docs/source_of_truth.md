@@ -20,6 +20,7 @@ Each durable subject has one primary owner:
 - Current state and next step (≤ 40 lines, no history): `docs/progress.md`
 - Task status, backlog items, and acceptance findings: Linear, team GYM
 - Current UI/UX design decisions when relevant: `docs/ui_redesign_plan.md`, `docs/ui_research_phase4.md`, and `docs/ui_ux_design_rules.md`
+- Design values (colors, spacing, radius, sizes, contrast pairs): `design/tokens.json`, mirrored by `GymChecklist/Core/UI/GymTheme.swift` and enforced by `scripts/verify_design_tokens.ps1`
 - Public project overview: `README.md`
 
 Task-specific planning and discussion stay in the active ChatGPT conversation unless they need to become a durable project rule or checkpoint.

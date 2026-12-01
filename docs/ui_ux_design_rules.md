@@ -22,31 +22,23 @@ Every UI decision must preserve or improve this path.
 
 ## 3. Brand
 
-- Approved direction: green/lime/mint.
+- Approved direction: green/lime/mint. Product UI uses Palette 2.0 (approved 2026-12-01, GYM-53); see `docs/brand/README.md`.
 - Purple is not part of the active visual direction.
 - Brand color is restrained.
 - Use accent mainly for completion, selection, primary actions and compact feedback.
 - Do not paint every control, surface or page with the accent.
 - Do not repeat the logo throughout authenticated product screens.
 
-## 4. Semantic color tokens
+## 4. Design tokens
 
-Required conceptual tokens:
-- `accentFill`
-- `accentForeground`
-- `accentSoft`
-- `surfaceBase`
-- `surfaceGrouped`
-- `surfaceElevated`
-- `textPrimary`
-- `textSecondary`
-- `separator`
-- `destructive`
-- `scrim`
+Values are owned by `design/tokens.json` (colors per theme, spacing, radius, sizes, opacity, contrast pairs); `GymChecklist/Core/UI/GymTheme.swift` mirrors it by name (`surface-base` -> `GymTheme.surfaceBase`). How to change one: `design/README.md`.
+
+Color roles: surfaces (`surfaceBase`, `surfaceGrouped`, `surfaceElevated`), text (`textPrimary`, `textSecondary`), lines (`separator`, `borderSubtle`), accent (`accentFill` + `onAccent`, `accentForeground`, `accentSoft`, `selectionFill`), destructive (`destructive`, `destructiveBorder`, `swipeDestructive`), `scrim`, `todayOutline`, and Program status (`statusPlanned`, `statusPartial`, `statusCompleted`, `statusIncomplete`, `statusEmpty`). `brand-*` colors are for the logo and app icon only.
 
 Rules:
+- Screens (`GymChecklist/App`, `GymChecklist/Features`) use `GymTheme` tokens and the shared components only: no raw radii, sizes, spacing, opacities or system colors such as `Color.secondary`. `scripts/verify_design_tokens.ps1` enforces this in CI, together with JSON/Swift sync and the contrast pairs in `tokens.json`.
+- A new value is a new token with a `usage` note, not a literal.
 - Light/Dark values are semantic pairs, not inversions.
-- Prefer system semantic colors for backgrounds, labels and separators.
 - Completion/error/status must never rely on color alone.
 
 ## 5. Typography
@@ -63,12 +55,12 @@ Rules:
 
 ## 6. Layout and density
 
-Baseline:
-- screen inset: 16–20 pt;
-- spacing rhythm: multiples of 4 pt;
-- interactive minimum: 44 pt;
-- Today set row target: 48–52 pt minimum;
-- subtle group radius: ~12–16 pt;
+Baseline (token names in brackets):
+- screen inset: 16 pt (`screenEdge`);
+- spacing rhythm: multiples of 4 pt; 2 and 6 only inside dense calendars;
+- interactive minimum: 44 pt (`touchMin`);
+- Today set row: 52 pt minimum (`rowMin`); form and list rows 48 pt (`formRowMin`);
+- one radius per role: badge 8, control 10, card 14, dialog 20;
 - avoid heavy shadows.
 
 Today:
@@ -124,7 +116,7 @@ Never add to Today:
 - Week: seven equal date targets.
 - Month: compact fixed calendar grid.
 - State indicator uses one consistent symbol/shape vocabulary plus accessibility label, not color only.
-- Prefer native SF Symbols for workout state in production: planned circle, partial half-filled circle, completed checkmark circle, incomplete exclamation circle; empty has no workout marker/circle intent as appropriate.
+- Prefer native SF Symbols for workout state in production: planned circle, partial half-filled circle, completed checkmark circle, incomplete exclamation circle; empty days show no marker (week, month and pickers) and are not in the legend; planned is neutral, completed is green (as on Today), partial is amber, incomplete is red. Colors come from the `status*` tokens via `ProgramDayState.statusColor`.
 - Today, selected date, outside-month state and workout state are distinct concepts.
 - Week/Month uses segmented control.
 - Current/future set rows are direct plan-edit affordances; historical recorded rows edit actual values. Do not add repetitive trailing edit-taxonomy labels to every row.
@@ -179,7 +171,7 @@ Order:
 
 ## 13. Empty/loading/offline/error
 
-- Short state message.
+- Short state message, built with `GymStateMessage` (icon disc, title, message) on every screen.
 - At most one primary contextual action.
 - Cached Today remains interactive offline.
 - Sync/offline feedback is secondary.

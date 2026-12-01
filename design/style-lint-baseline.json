@@ -1,6 +1,4 @@
 {
-  "note": "Ratchet for scripts/verify_design_tokens.ps1: style-literal lines (raw radii, sizes, spacing, opacities, system colors) allowed per file in GymChecklist/App and GymChecklist/Features. Counts may only go down; a file not listed allows 0. Each entry names the Linear issue that removes it.",
-  "files": {
-    "GymChecklist/Features/Program/ProgramView.swift": {"count": 60, "issue": "GYM-54"}
-  }
+  "note": "Ratchet for scripts/verify_design_tokens.ps1: style-literal lines (raw radii, sizes, spacing, opacities, system colors) allowed per file in GymChecklist/App and GymChecklist/Features. Counts may only go down; a file not listed allows 0. Since GYM-54 every screen is at 0: keep it that way.",
+  "files": {}
 }

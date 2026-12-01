@@ -409,10 +409,10 @@ struct SettingsView: View {
                         .foregroundStyle(GymTheme.destructive)
                         .background(
                             GymTheme.surfaceGrouped,
-                            in: RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
                         )
                         .overlay {
-                            RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+                            RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
                                 .stroke(GymTheme.destructive.opacity(0.55), lineWidth: 1)
                         }
                         .disabled(isDeletingAccount)
@@ -501,10 +501,10 @@ struct SettingsView: View {
         }
         .background(
             GymTheme.surfaceGrouped,
-            in: RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+            in: RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
                 .stroke(GymTheme.borderSubtle, lineWidth: 1)
         }
     }
@@ -786,10 +786,10 @@ private struct ProfileEditorSheet: View {
                     }
                     .background(
                         GymTheme.surfaceGrouped,
-                        in: RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: GymTheme.groupRadius, style: .continuous)
+                        RoundedRectangle(cornerRadius: GymTheme.radiusCard, style: .continuous)
                             .stroke(GymTheme.borderSubtle, lineWidth: 1)
                     }
 

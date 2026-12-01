@@ -450,7 +450,7 @@ private struct AuthenticatedContentView: View {
         }
         .padding(.horizontal, GymTheme.spacing16)
         .padding(.vertical, GymTheme.spacing12)
-        .background(GymTheme.surface)
+        .background(GymTheme.surfaceGrouped)
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("persistenceRecoveryBanner")

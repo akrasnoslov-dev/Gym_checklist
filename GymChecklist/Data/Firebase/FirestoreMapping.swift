@@ -248,19 +248,24 @@ struct FirestoreWorkoutDocument: Codable, Equatable {
     let localDate: String
     let createdAt: Date
     let updatedAt: Date
+    /// GYM-60: omitted when nil (synthesized Codable), so single workouts keep
+    /// the pre-series document shape.
+    let seriesId: String?
 
     init(workout: Workout) {
         id = workout.id.rawValue.uuidString
         localDate = workout.localDate.description
         createdAt = workout.createdAt
         updatedAt = workout.updatedAt
+        seriesId = workout.seriesID?.rawValue.uuidString
     }
 
-    init(id: String, localDate: String, createdAt: Date, updatedAt: Date) {
+    init(id: String, localDate: String, createdAt: Date, updatedAt: Date, seriesId: String? = nil) {
         self.id = id
         self.localDate = localDate
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.seriesId = seriesId
     }
 
     func workout(userID: UserID, documentDate: LocalDate, exercises: [WorkoutExercise]) throws -> Workout {
@@ -273,7 +278,9 @@ struct FirestoreWorkoutDocument: Codable, Equatable {
             localDate: documentDate,
             exercises: exercises,
             createdAt: createdAt,
-            updatedAt: updatedAt
+            updatedAt: updatedAt,
+            // A malformed label only drops the workout out of its series.
+            seriesID: seriesId.flatMap(UUID.init(uuidString:)).map(WorkoutSeriesID.init(rawValue:))
         )
     }
 

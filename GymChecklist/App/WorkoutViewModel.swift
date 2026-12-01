@@ -19,6 +19,8 @@ enum ProgramPlanningError: Error, Equatable {
     case invalidSetValues
     case inconsistentSetType
     case tooManyExercises
+    case workoutNotInSeries(LocalDate)
+    case invalidSeriesMove
 }
 
 enum WorkoutCopyStrategy: Equatable {
@@ -35,6 +37,22 @@ enum WorkoutCopyDestinationState: Equatable {
 struct WorkoutRepeatResult: Equatable {
     let createdDates: [LocalDate]
     let skippedOccupiedDates: [LocalDate]
+}
+
+/// GYM-60: the workouts one Repeat created, as Program shows them.
+struct WorkoutSeriesInfo: Equatable {
+    let seriesID: WorkoutSeriesID
+    let workoutCount: Int
+    /// Planned workouts from today on: the ones series actions may change.
+    let upcomingCount: Int
+}
+
+/// GYM-60: outcome of a series action. `keptDates` are series workouts in
+/// range that were left alone: started, completed or past (history is never
+/// rewritten), or, for Move, days blocked by another workout.
+struct WorkoutSeriesChangeResult: Equatable {
+    let changedDates: [LocalDate]
+    let keptDates: [LocalDate]
 }
 
 @MainActor
@@ -239,16 +257,30 @@ final class WorkoutViewModel: ObservableObject {
         let skippedOccupiedDates = candidateDates.filter { repository.workout(on: $0) != nil }
         let destinations = candidateDates.filter { repository.workout(on: $0) == nil }
         var createdDates: [LocalDate] = []
+        // GYM-60: the source and its copies share one series label, so Program
+        // can later delete, update or move them together. Repeating a workout
+        // that is already in a series starts a new series.
+        let seriesID = WorkoutSeriesID()
+        var labelledSource = false
 
         do {
             for destinationDate in destinations {
-                try applyPlannedCopy(of: source, on: destinationDate, strategy: .replaceExercises)
+                try applyPlannedCopy(of: source, on: destinationDate, strategy: .replaceExercises, seriesID: seriesID)
                 createdDates.append(destinationDate)
+            }
+            if !createdDates.isEmpty {
+                var labelled = source
+                labelled.seriesID = seriesID
+                labelled.updatedAt = now()
+                try repository.save(labelled)
+                labelledSource = true
             }
         } catch {
             for destinationDate in createdDates {
                 try? repository.deleteWorkout(on: destinationDate)
             }
+            if labelledSource { try? repository.save(source) }
+            workouts = repository.workouts
             throw error
         }
 
@@ -266,7 +298,8 @@ final class WorkoutViewModel: ObservableObject {
     private func applyPlannedCopy(
         of source: Workout,
         on destinationDate: LocalDate,
-        strategy: WorkoutCopyStrategy
+        strategy: WorkoutCopyStrategy,
+        seriesID: WorkoutSeriesID? = nil
     ) throws {
         let timestamp = now()
         var destination = repository.workout(on: destinationDate) ?? Workout(
@@ -312,6 +345,7 @@ final class WorkoutViewModel: ObservableObject {
             throw ProgramPlanningError.tooManyExercises
         }
         destination.updatedAt = timestamp
+        if let seriesID { destination.seriesID = seriesID }
         do {
             try repository.save(destination)
         } catch {
@@ -332,6 +366,110 @@ final class WorkoutViewModel: ObservableObject {
             date = nextDate
         }
         return dates
+    }
+
+    // MARK: - Repeat series (GYM-60)
+
+    /// nil when the workout is single, or its series has no other workout left.
+    func seriesInfo(on date: LocalDate) -> WorkoutSeriesInfo? {
+        guard let seriesID = repository.workout(on: date)?.seriesID else { return nil }
+        let members = seriesMembers(seriesID)
+        guard members.count > 1 else { return nil }
+        return WorkoutSeriesInfo(
+            seriesID: seriesID,
+            workoutCount: members.count,
+            upcomingCount: members.filter(isChangeableSeriesMember).count
+        )
+    }
+
+    /// Deletes this and later workouts of the series. Started, completed and
+    /// past workouts stay in history.
+    func deleteSeriesWorkouts(from date: LocalDate) throws -> WorkoutSeriesChangeResult {
+        let range = try seriesRange(from: date)
+        var deletedDates: [LocalDate] = []
+        defer { workouts = repository.workouts }
+        for workout in range.changeable {
+            try repository.deleteWorkout(on: workout.localDate)
+            deletedDates.append(workout.localDate)
+        }
+        return WorkoutSeriesChangeResult(changedDates: deletedDates, keptDates: range.kept)
+    }
+
+    /// Replaces the planned exercises of every later planned workout in the
+    /// series with this workout's plan. Recorded results are never touched.
+    func applyPlanToSeries(from sourceDate: LocalDate) throws -> WorkoutSeriesChangeResult {
+        guard let source = repository.workout(on: sourceDate) else {
+            throw ProgramPlanningError.workoutNotFound(sourceDate)
+        }
+        guard Self.hasPlannedSets(source) else {
+            throw ProgramPlanningError.copySourceHasNoSets(sourceDate)
+        }
+        let range = try seriesRange(from: sourceDate)
+        var updatedDates: [LocalDate] = []
+        defer { workouts = repository.workouts }
+        for workout in range.changeable where workout.localDate > sourceDate {
+            try applyPlannedCopy(of: source, on: workout.localDate, strategy: .replaceExercises)
+            updatedDates.append(workout.localDate)
+        }
+        return WorkoutSeriesChangeResult(
+            changedDates: updatedDates,
+            keptDates: range.kept.filter { $0 > sourceDate }
+        )
+    }
+
+    /// Moves this and later planned workouts of the series by `offset` days
+    /// (less than a week, so the copies never land on each other). A day that
+    /// already has a workout, or that would fall before today, is skipped.
+    func moveSeries(from date: LocalDate, byDays offset: Int) throws -> WorkoutSeriesChangeResult {
+        guard offset != 0, abs(offset) < 7 else { throw ProgramPlanningError.invalidSeriesMove }
+        let range = try seriesRange(from: date)
+        var movedDates: [LocalDate] = []
+        var keptDates = range.kept
+        defer { workouts = repository.workouts }
+        for workout in range.changeable {
+            guard let target = workout.localDate.adding(days: offset, calendar: calendar),
+                  target >= currentDate,
+                  repository.workout(on: target) == nil
+            else {
+                keptDates.append(workout.localDate)
+                continue
+            }
+            var moved = workout
+            moved.id = makeWorkoutID()
+            moved.localDate = target
+            moved.updatedAt = now()
+            // Create first, then delete: a failure never loses the workout.
+            try repository.save(moved)
+            try repository.deleteWorkout(on: workout.localDate)
+            movedDates.append(target)
+            if selectedDate == workout.localDate { selectedDate = target }
+        }
+        return WorkoutSeriesChangeResult(changedDates: movedDates, keptDates: keptDates.sorted())
+    }
+
+    private func seriesMembers(_ seriesID: WorkoutSeriesID) -> [Workout] {
+        repository.workouts
+            .filter { $0.seriesID == seriesID }
+            .sorted { $0.localDate < $1.localDate }
+    }
+
+    /// History is never rewritten: only planned workouts from today on change.
+    private func isChangeableSeriesMember(_ workout: Workout) -> Bool {
+        workout.localDate >= currentDate && workout.completionStatus == .planned
+    }
+
+    private func seriesRange(from date: LocalDate) throws -> (changeable: [Workout], kept: [LocalDate]) {
+        guard let anchor = repository.workout(on: date) else {
+            throw ProgramPlanningError.workoutNotFound(date)
+        }
+        guard let seriesID = anchor.seriesID else {
+            throw ProgramPlanningError.workoutNotInSeries(date)
+        }
+        let inRange = seriesMembers(seriesID).filter { $0.localDate >= date }
+        return (
+            inRange.filter(isChangeableSeriesMember),
+            inRange.filter { !isChangeableSeriesMember($0) }.map(\.localDate)
+        )
     }
 
     func searchExercises(_ query: String) -> [Exercise] {

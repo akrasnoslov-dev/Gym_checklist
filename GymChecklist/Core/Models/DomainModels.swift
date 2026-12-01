@@ -14,6 +14,13 @@ struct WorkoutID: RawRepresentable, Codable, Hashable, Sendable {
     init(rawValue: UUID = UUID()) { self.rawValue = rawValue }
 }
 
+/// GYM-60: label shared by the workouts one Repeat created. Workouts stay
+/// independent copies; the label only lets Program act on them together.
+struct WorkoutSeriesID: RawRepresentable, Codable, Hashable, Sendable {
+    let rawValue: UUID
+    init(rawValue: UUID = UUID()) { self.rawValue = rawValue }
+}
+
 struct WorkoutExerciseID: RawRepresentable, Codable, Hashable, Sendable {
     let rawValue: UUID
     init(rawValue: UUID = UUID()) { self.rawValue = rawValue }
@@ -234,6 +241,7 @@ struct Workout: Codable, Equatable, Identifiable, Sendable {
     var exercises: [WorkoutExercise]
     var createdAt: Date
     var updatedAt: Date
+    var seriesID: WorkoutSeriesID? = nil
 
     var dateKey: WorkoutDateKey { WorkoutDateKey(userID: userID, localDate: localDate) }
 }

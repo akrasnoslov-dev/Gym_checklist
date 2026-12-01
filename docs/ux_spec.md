@@ -179,6 +179,8 @@ Compact sheet:
 
 Generated dates become independent workouts.
 
+A workout from a Repeat shows "Repeat series · N upcoming" under the day title (GYM-60). Its workout menu adds "Apply plan to later workouts" and "Move series to another day"; "Delete workout" opens an action sheet: Delete This Workout Only / Delete This and Later Workouts / Cancel. Each series action ends with a short summary that counts workouts kept (started, completed, past, or a taken day).
+
 ## 12. History
 History is reached by navigating Program to past dates.
 Past workout displays completed, incomplete, and skipped sets and current actual values.

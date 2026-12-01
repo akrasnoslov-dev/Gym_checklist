@@ -9,6 +9,9 @@ struct ProgramView: View {
     @State private var activeSheet: ProgramSheetRoute?
     @State private var confirmation: ProgramConfirmation?
     @State private var showsMutationError = false
+    // GYM-60: Repeat series actions.
+    @State private var seriesAction: ProgramSeriesAction?
+    @State private var seriesSummary: ProgramSeriesSummary?
 
     init(viewModel: WorkoutViewModel, weightUnit: WeightUnit) {
         self.viewModel = viewModel
@@ -51,6 +54,25 @@ struct ProgramView: View {
         } message: {
             Text("Try again.")
         }
+        .confirmationDialog(
+            seriesAction?.title ?? "",
+            isPresented: seriesActionBinding,
+            titleVisibility: .visible,
+            presenting: seriesAction
+        ) { action in
+            seriesActionButtons(action)
+        } message: { action in
+            Text(action.message)
+        }
+        .alert(
+            seriesSummary?.title ?? "",
+            isPresented: seriesSummaryBinding,
+            presenting: seriesSummary
+        ) { _ in
+            Button("OK", role: .cancel) { seriesSummary = nil }
+        } message: { summary in
+            Text(summary.message)
+        }
     }
 
     private var programHeader: some View {
@@ -82,6 +104,24 @@ struct ProgramView: View {
                         .accessibilityIdentifier("programRepeatWorkout")
                     }
 
+                    // GYM-60: series actions for a workout made by Repeat.
+                    if !isHistorical, viewModel.seriesInfo(on: workout.localDate) != nil {
+                        Button {
+                            seriesAction = .applyPlan(workout.localDate)
+                        } label: {
+                            Label("Apply plan to later workouts", systemImage: "square.on.square")
+                        }
+                        .disabled(!WorkoutViewModel.hasPlannedSets(workout))
+                        .accessibilityIdentifier("programSeriesApplyPlan")
+
+                        Button {
+                            seriesAction = .move(workout.localDate)
+                        } label: {
+                            Label("Move series to another day", systemImage: "calendar.badge.clock")
+                        }
+                        .accessibilityIdentifier("programSeriesMove")
+                    }
+
                     // GYM-48: moved here from each exercise's menu.
                     if !isHistorical && workout.exercises.count > 1 {
                         Button("Reorder exercises", systemImage: "arrow.up.arrow.down") {
@@ -92,7 +132,12 @@ struct ProgramView: View {
 
                     Divider()
                     Button("Delete workout", systemImage: "trash", role: .destructive) {
-                        confirmation = .workout(workout.localDate)
+                        // GYM-60: a series workout asks how far to delete.
+                        if viewModel.seriesInfo(on: workout.localDate) != nil {
+                            seriesAction = .delete(workout.localDate)
+                        } else {
+                            confirmation = .workout(workout.localDate)
+                        }
                     }
                     .accessibilityIdentifier("programDeleteWorkout")
                 } label: {
@@ -203,6 +248,76 @@ struct ProgramView: View {
         }
         .accessibilityIdentifier(route.accessibilityIdentifier)
         Button("Cancel", role: .cancel) { confirmation = nil }
+    }
+
+    @ViewBuilder
+    private func seriesActionButtons(_ action: ProgramSeriesAction) -> some View {
+        switch action {
+        case let .delete(date):
+            Button("Delete This Workout Only", role: .destructive) {
+                seriesAction = nil
+                performConfirmedDeletion(.workout(date))
+            }
+            .accessibilityIdentifier("programSeriesDeleteOne")
+            Button("Delete This and Later Workouts", role: .destructive) {
+                runSeriesAction { try viewModel.deleteSeriesWorkouts(from: date) }
+            }
+            .accessibilityIdentifier("programSeriesDeleteFuture")
+        case let .applyPlan(date):
+            Button("Apply to Later Workouts") {
+                runSeriesAction { try viewModel.applyPlanToSeries(from: date) }
+            }
+            .accessibilityIdentifier("programSeriesApplyPlanConfirm")
+        case let .move(date):
+            ForEach(seriesMoveTargets(from: date), id: \.offset) { target in
+                Button("Move to \(target.weekday)") {
+                    runSeriesAction { try viewModel.moveSeries(from: date, byDays: target.offset) }
+                }
+                .accessibilityIdentifier("programSeriesMove-\(target.weekday)")
+            }
+        }
+        Button("Cancel", role: .cancel) { seriesAction = nil }
+    }
+
+    private func runSeriesAction(_ perform: () throws -> WorkoutSeriesChangeResult) {
+        guard let action = seriesAction else { return }
+        seriesAction = nil
+        do {
+            let result = try perform()
+            seriesSummary = ProgramSeriesSummary(action: action, result: result)
+        } catch {
+            showsMutationError = true
+        }
+    }
+
+    /// The other six days of the selected workout's week, as day offsets.
+    private func seriesMoveTargets(from date: LocalDate) -> [(weekday: String, offset: Int)] {
+        let calendar = calendarState.calendar
+        let locale = Locale(identifier: "en")
+        guard let value = date.date(in: calendar) else { return [] }
+        let weekday = calendar.component(.weekday, from: value)
+        let position = (weekday - calendar.firstWeekday + 7) % 7
+        return (0..<7).compactMap { index in
+            let offset = index - position
+            guard offset != 0,
+                  let target = calendar.date(byAdding: .day, value: offset, to: value)
+            else { return nil }
+            return (target.formatted(.dateTime.weekday(.wide).locale(locale)), offset)
+        }
+    }
+
+    private var seriesActionBinding: Binding<Bool> {
+        Binding(
+            get: { seriesAction != nil },
+            set: { if !$0 { seriesAction = nil } }
+        )
+    }
+
+    private var seriesSummaryBinding: Binding<Bool> {
+        Binding(
+            get: { seriesSummary != nil },
+            set: { if !$0 { seriesSummary = nil } }
+        )
     }
 
     private var confirmationBinding: Binding<Bool> {
@@ -436,6 +551,17 @@ struct ProgramView: View {
                         .foregroundStyle(GymTheme.textSecondary)
                         .labelStyle(.titleAndIcon)
                         .accessibilityIdentifier("programSavedStatus")
+                }
+                // GYM-60: a workout made by Repeat says so.
+                if let series = viewModel.seriesInfo(on: calendarState.selectedDate) {
+                    Label(
+                        "Repeat series · \(series.upcomingCount) upcoming",
+                        systemImage: "repeat"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(GymTheme.textSecondary)
+                    .labelStyle(.titleAndIcon)
+                    .accessibilityIdentifier("programSeriesLabel")
                 }
             }
             Spacer(minLength: 0)
@@ -1066,6 +1192,61 @@ private enum ProgramSheetRoute: Identifiable {
         case let .copy(route): "copy-\(route.id)"
         case let .repeatWorkout(route): "repeat-\(route.id)"
         case .reorderExercises: "reorder-exercises"
+        }
+    }
+}
+
+/// GYM-60: what the series dialog was opened for.
+private enum ProgramSeriesAction {
+    case delete(LocalDate)
+    case applyPlan(LocalDate)
+    case move(LocalDate)
+
+    var title: String {
+        switch self {
+        case .delete: "Delete repeating workout?"
+        case .applyPlan: "Apply this plan to later workouts?"
+        case .move: "Move this and later workouts?"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .delete:
+            "This workout is part of a repeat series. Started and completed workouts are always kept."
+        case .applyPlan:
+            "Later planned workouts in this series get the same exercises and sets. Started and completed workouts are not changed."
+        case .move:
+            "Planned workouts in this series move to the chosen day of their week. Days that already have a workout are skipped."
+        }
+    }
+}
+
+/// GYM-60: the result of a series action, shown once it is done.
+private struct ProgramSeriesSummary {
+    let title: String
+    let message: String
+
+    init(action: ProgramSeriesAction, result: WorkoutSeriesChangeResult) {
+        let changed = result.changedDates.count
+        let kept = result.keptDates.count
+        let workouts = { (count: Int) in count == 1 ? "1 workout" : "\(count) workouts" }
+        switch action {
+        case .delete:
+            title = "Deleted \(workouts(changed))"
+            message = kept == 0
+                ? "The repeat series was removed from this day on."
+                : "\(workouts(kept)) already started or completed \(kept == 1 ? "was" : "were") kept."
+        case .applyPlan:
+            title = "Updated \(workouts(changed))"
+            message = kept == 0
+                ? "Later workouts in this series now use this plan."
+                : "\(workouts(kept)) already started or completed \(kept == 1 ? "was" : "were") not changed."
+        case .move:
+            title = "Moved \(workouts(changed))"
+            message = kept == 0
+                ? "The series now repeats on the new day."
+                : "\(workouts(kept)) stayed in place: the day was taken, had passed, or the workout had started."
         }
     }
 }

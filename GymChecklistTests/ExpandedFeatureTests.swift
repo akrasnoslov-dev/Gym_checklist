@@ -1393,3 +1393,159 @@ final class OptimisticDocumentStoreTests: XCTestCase {
         XCTAssertEqual(state.calendar.identifier, .gregorian)
     }
 }
+
+// GYM-60: a Repeat series can be deleted, updated or moved in one action;
+// started, completed and past workouts stay in history.
+@MainActor
+final class WorkoutSeriesTests: XCTestCase {
+    private let owner = UserID(rawValue: "owner")
+    private let today = LocalDate(year: 2026, month: 9, day: 4)
+    private var weeks: [LocalDate] {
+        (1...4).map { LocalDate(year: 2026, month: 9, day: 4).adding(weeks: $0, calendar: Self.calendar)! }
+    }
+
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.firstWeekday = 2
+        calendar.minimumDaysInFirstWeek = 4
+        return calendar
+    }
+
+    private func makeSeries() throws -> (InMemoryWorkoutRepository, WorkoutViewModel) {
+        let repository = InMemoryWorkoutRepository(userID: owner)
+        try seedRepeatableWorkout(repository, on: today)
+        let model = WorkoutViewModel(
+            repository: repository, initialDate: today, currentDate: today, calendar: Self.calendar
+        )
+        let result = try model.repeatWorkout(from: today, through: weeks[3])
+        XCTAssertEqual(result.createdDates, weeks)
+        return (repository, model)
+    }
+
+    private func markStarted(_ date: LocalDate, in repository: InMemoryWorkoutRepository) throws {
+        var workout = try XCTUnwrap(repository.workout(on: date))
+        workout.exercises[0].sets[0].complete(at: .distantPast)
+        try repository.save(workout)
+    }
+
+    func testSingleWorkoutHasNoSeries() throws {
+        let repository = InMemoryWorkoutRepository(userID: owner)
+        try seedRepeatableWorkout(repository, on: today)
+        let model = WorkoutViewModel(repository: repository, initialDate: today, currentDate: today, calendar: Self.calendar)
+        XCTAssertNil(model.seriesInfo(on: today))
+        XCTAssertThrowsError(try model.deleteSeriesWorkouts(from: today)) { error in
+            XCTAssertEqual(error as? ProgramPlanningError, .workoutNotInSeries(today))
+        }
+    }
+
+    func testSeriesInfoCountsUpcomingPlannedWorkouts() throws {
+        let (repository, model) = try makeSeries()
+        try markStarted(weeks[1], in: repository)
+        let info = try XCTUnwrap(model.seriesInfo(on: weeks[0]))
+        XCTAssertEqual(info.workoutCount, 5)
+        XCTAssertEqual(info.upcomingCount, 4)
+    }
+
+    func testDeleteThisAndFutureKeepsStartedWorkoutsAndEarlierOnes() throws {
+        let (repository, model) = try makeSeries()
+        try markStarted(weeks[1], in: repository)
+
+        let result = try model.deleteSeriesWorkouts(from: weeks[0])
+
+        XCTAssertEqual(result.changedDates, [weeks[0], weeks[2], weeks[3]])
+        XCTAssertEqual(result.keptDates, [weeks[1]])
+        XCTAssertNotNil(repository.workout(on: today))
+        XCTAssertNotNil(repository.workout(on: weeks[1]))
+        XCTAssertNil(repository.workout(on: weeks[0]))
+        XCTAssertNil(repository.workout(on: weeks[3]))
+        XCTAssertEqual(model.workouts.count, 2)
+    }
+
+    func testDeleteSeriesNeverTouchesPastWorkouts() throws {
+        let (repository, _) = try makeSeries()
+        // A week later the source day is history.
+        let later = WorkoutViewModel(
+            repository: repository, initialDate: weeks[0], currentDate: weeks[0], calendar: Self.calendar
+        )
+        let result = try later.deleteSeriesWorkouts(from: today)
+        XCTAssertEqual(result.keptDates, [today])
+        XCTAssertEqual(result.changedDates, weeks)
+        XCTAssertNotNil(repository.workout(on: today))
+    }
+
+    func testApplyPlanUpdatesLaterPlannedWorkoutsOnly() throws {
+        let (repository, model) = try makeSeries()
+        try markStarted(weeks[1], in: repository)
+        var edited = try XCTUnwrap(repository.workout(on: weeks[0]))
+        edited.exercises[0].sets = [WorkoutSet(order: 0, reps: 12), WorkoutSet(order: 1, reps: 10)]
+        try repository.save(edited)
+        let startedBefore = repository.workout(on: weeks[1])
+        let sourceBefore = repository.workout(on: today)
+
+        let result = try model.applyPlanToSeries(from: weeks[0])
+
+        XCTAssertEqual(result.changedDates, [weeks[2], weeks[3]])
+        XCTAssertEqual(result.keptDates, [weeks[1]])
+        for date in [weeks[2], weeks[3]] {
+            let workout = try XCTUnwrap(repository.workout(on: date))
+            XCTAssertEqual(workout.exercises.first?.sets.map(\.reps), [12, 10])
+            XCTAssertNotNil(workout.seriesID)
+        }
+        XCTAssertEqual(repository.workout(on: weeks[1]), startedBefore)
+        XCTAssertEqual(repository.workout(on: today), sourceBefore)
+    }
+
+    func testMoveSeriesShiftsPlannedWorkoutsAndSkipsOccupiedDays() throws {
+        let (repository, model) = try makeSeries()
+        let blocked = try XCTUnwrap(weeks[2].adding(days: 2, calendar: Self.calendar))
+        _ = repository.createEmptyWorkout(on: blocked, at: .distantPast)
+        model.select(weeks[0])
+        let seriesID = try XCTUnwrap(repository.workout(on: weeks[0])?.seriesID)
+
+        let result = try model.moveSeries(from: weeks[0], byDays: 2)
+
+        let moved = [weeks[0], weeks[1], weeks[3]].map { $0.adding(days: 2, calendar: Self.calendar)! }
+        XCTAssertEqual(result.changedDates, moved)
+        XCTAssertEqual(result.keptDates, [weeks[2]])
+        for date in moved {
+            XCTAssertEqual(repository.workout(on: date)?.seriesID, seriesID)
+            XCTAssertEqual(repository.workout(on: date)?.exercises.first?.sets.first?.reps, 8)
+        }
+        XCTAssertNil(repository.workout(on: weeks[0]))
+        XCTAssertNotNil(repository.workout(on: weeks[2]))
+        XCTAssertNotNil(repository.workout(on: today))
+        XCTAssertEqual(model.selectedDate, moved[0])
+    }
+
+    func testMoveSeriesRejectsAWholeWeekOrNoShift() throws {
+        let (_, model) = try makeSeries()
+        for offset in [0, 7, -7] {
+            XCTAssertThrowsError(try model.moveSeries(from: today, byDays: offset)) { error in
+                XCTAssertEqual(error as? ProgramPlanningError, .invalidSeriesMove)
+            }
+        }
+    }
+
+    func testFirestoreMappingKeepsTheSeriesLabel() throws {
+        let seriesID = WorkoutSeriesID()
+        let workout = Workout(
+            id: WorkoutID(), userID: owner, localDate: today, exercises: [],
+            createdAt: .distantPast, updatedAt: .distantPast, seriesID: seriesID
+        )
+        let document = FirestoreWorkoutDocument(workout: workout)
+        XCTAssertEqual(document.seriesId, seriesID.rawValue.uuidString)
+        XCTAssertEqual(try document.workout(userID: owner, documentDate: today, exercises: []).seriesID, seriesID)
+
+        var single = workout
+        single.seriesID = nil
+        XCTAssertNil(FirestoreWorkoutDocument(workout: single).seriesId)
+
+        let malformed = FirestoreWorkoutDocument(
+            id: workout.id.rawValue.uuidString, localDate: today.description,
+            createdAt: .distantPast, updatedAt: .distantPast, seriesId: "series-1"
+        )
+        XCTAssertNil(try malformed.workout(userID: owner, documentDate: today, exercises: []).seriesID)
+    }
+}

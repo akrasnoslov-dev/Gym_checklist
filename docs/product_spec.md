@@ -188,6 +188,13 @@ Preferred interaction:
 
 The feature generates independent future workout records.
 
+Repeat series (GYM-60): the source and its copies share a series label (`seriesId`), nothing more — no template, no recurrence rule. Program can, for this and later workouts of the series:
+- delete them (or only this one);
+- apply this workout's plan to them;
+- move them to another day of their week (occupied or past days are skipped).
+
+Only planned workouts from today on change; started, completed and past workouts stay in history. Workouts repeated before 1.1 have no label and behave as single workouts.
+
 ## 13. Settings
 Profile-first settings:
 - optional sex, date of birth, and height; age and neutral BMI are calculated locally;

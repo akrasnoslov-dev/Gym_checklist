@@ -10,6 +10,6 @@
     "test": "npm run contract && npm run visual:verify"
   },
   "devDependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.66.1"
   }
 }
